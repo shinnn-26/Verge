@@ -304,7 +304,7 @@
       flex: 1;
       min-height: 0;
       display: grid;
-      grid-template-columns: 404px minmax(0, 1fr);
+      grid-template-columns: 368px minmax(0, 1fr);
       gap: 14px;
     }
 
@@ -319,7 +319,7 @@
     }
 
     /* =================================================================
-       SHARED SURFACE CARD & BOTTOM-RIGHT INVOICE / CONTROL DECK
+       LEFT COLUMN: INVOICE INTAKE & CONTROL DECK
        ================================================================= */
     .surface-card {
       background: var(--bg-surface);
@@ -335,21 +335,14 @@
       flex-shrink: 0;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+      gap: 16px;
       padding: 0 14px;
       border-bottom: 1px solid var(--border);
       background: var(--bg-sub);
     }
 
-    .deck-tabs-group {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-    }
-
     .deck-tab {
-      padding: 9px 2px;
+      padding: 10px 2px;
       font-size: 12.5px;
       font-weight: 500;
       color: var(--ink-secondary);
@@ -369,27 +362,10 @@
       flex: 1;
       min-height: 0;
       overflow-y: auto;
-      padding: 12px 14px;
+      padding: 13px 14px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-    }
-
-    .intake-horizontal {
-      display: grid;
-      grid-template-columns: 276px minmax(0, 1fr);
-      gap: 16px;
-      align-items: start;
-    }
-
-    @media (max-width: 960px) {
-      .intake-horizontal { grid-template-columns: 1fr; }
-    }
-
-    .upload-col {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+      gap: 11px;
     }
 
     /* Upload Dropzone */
@@ -615,23 +591,18 @@
     .form-actions {
       display: flex;
       align-items: center;
-      justify-content: flex-end;
       gap: 8px;
       padding-top: 2px;
     }
 
-    .form-actions .btn-primary { min-width: 170px; height: 34px; }
-    .form-actions .btn-secondary { height: 34px; }
+    .form-actions .btn-primary { flex: 1; height: 36px; }
+    .form-actions .btn-secondary { height: 36px; }
 
-    /* Fault Presets (2-column wide layout in bottom-right deck) */
+    /* Fault Presets */
     .preset-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-    }
-
-    @media (max-width: 820px) {
-      .preset-grid { grid-template-columns: 1fr; }
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
     }
 
     .preset-intro {
@@ -732,11 +703,11 @@
     }
 
     /* =================================================================
-       RIGHT COLUMN: SPACIOUS 3D STAGE (TOP) + INVOICE & RUN DECK (BOTTOM)
+       RIGHT COLUMN: SPACIOUS 3D STAGE (TOP) + WORKBENCH (BOTTOM)
        ================================================================= */
     .right-workspace {
       display: grid;
-      grid-template-rows: minmax(380px, 1.54fr) minmax(244px, 1fr);
+      grid-template-rows: minmax(370px, 1.46fr) minmax(240px, 1fr);
       gap: 14px;
       min-height: 0;
       min-width: 0;
@@ -904,24 +875,24 @@
     }
 
     /* =================================================================
-       LEFT FULL-HEIGHT COLUMN: EXECUTION & RECOVERY WORKBENCH
+       BOTTOM-RIGHT: EXECUTION & RECOVERY WORKBENCH
        ================================================================= */
     .workbench-header {
       flex-shrink: 0;
       display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      gap: 8px;
-      padding: 10px 14px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 14px;
       background: var(--bg-sub);
       border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
     }
 
     .wb-title-group {
       display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 8px;
+      align-items: center;
+      gap: 10px;
       min-width: 0;
     }
 
@@ -933,29 +904,25 @@
     }
 
     .wb-status-note {
-      font-size: 11px;
+      font-size: 11.5px;
       color: var(--ink-muted);
       font-family: var(--font-mono);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
-    /* 5-Stage Recovery Strip across Left Column */
+    /* Inline 5-Stage Recovery Strip */
     .stage-strip {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      display: flex;
+      align-items: center;
       gap: 4px;
     }
 
     .stage-node {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      gap: 3px;
-      padding: 4px 4px;
+      gap: 4px;
+      padding: 3px 8px;
       border-radius: 5px;
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 500;
       color: var(--ink-muted);
       background: var(--bg-surface);
@@ -965,7 +932,7 @@
 
     .stage-node .stage-num {
       font-family: var(--font-mono);
-      font-size: 9.5px;
+      font-size: 10px;
       opacity: 0.85;
     }
 
@@ -1000,17 +967,17 @@
       gap: 10px;
     }
 
-    /* Idle / Healthy Step List in Left Full-Height Column */
+    /* Idle / Healthy Compact Step Grid (6 operations side by side cleanly) */
     .idle-callout {
       display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding: 10px 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 12px;
       border-radius: var(--radius-md);
       background: var(--bg-sub);
       border: 1px solid var(--border);
-      font-size: 12px;
-      line-height: 1.45;
+      font-size: 12.5px;
       color: var(--ink-secondary);
     }
 
@@ -1018,15 +985,19 @@
 
     .steps-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 9px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 900px) {
+      .steps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     .step-tile {
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      padding: 10px 11px;
+      gap: 3px;
+      padding: 9px 11px;
       min-width: 0;
       border-radius: var(--radius-md);
       background: var(--bg-sub);
@@ -1075,11 +1046,16 @@
     .st-err { color: var(--red); font-weight: 700; }
     .st-muted { color: var(--ink-muted); }
 
-    /* Active Case Vertical Flow inside Full-Height Left Workbench */
+    /* Active Case Side-by-Side Layout (Fits inside Workbench without page scrolling!) */
     .case-split {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .case-split { grid-template-columns: 1fr; }
     }
 
     .case-col {
@@ -1472,29 +1448,140 @@
   <main class="workspace">
     <!-- CONTROL ROOM (VIEWPORT-LOCKED ON DESKTOP) -->
     <section id="view-control" class="control-view" aria-label="Control Room">
-      <!-- LEFT FULL-HEIGHT COLUMN: EXECUTION & RECOVERY WORKBENCH -->
-      <section class="surface-card" aria-label="Execution and recovery workbench">
-        <div class="workbench-header">
-          <div class="wb-title-group">
-            <h2 class="wb-title">Execution &amp; Recovery Workbench</h2>
-            <span id="wb-status-note" class="wb-status-note">Awaiting invoice</span>
-          </div>
-
-          <div id="stage-strip" class="stage-strip" aria-label="Recovery pipeline stages">
-            <div class="stage-node" data-stage="detect"><span class="stage-num">01</span> Detect</div>
-            <div class="stage-node" data-stage="analyze"><span class="stage-num">02</span> Analyze</div>
-            <div class="stage-node" data-stage="plan"><span class="stage-num">03</span> Plan</div>
-            <div class="stage-node" data-stage="verify"><span class="stage-num">04</span> Verify</div>
-            <div class="stage-node" data-stage="apply"><span class="stage-num">05</span> Apply</div>
-          </div>
+      <!-- LEFT COLUMN: INVOICE INTAKE & CONTROL DECK -->
+      <aside class="surface-card" aria-label="Invoice intake and controls">
+        <div class="deck-tabs" role="tablist" aria-label="Control deck sections">
+          <button class="deck-tab active" role="tab" aria-selected="true" data-deck="invoice">Invoice &amp; Run</button>
+          <button class="deck-tab" role="tab" aria-selected="false" data-deck="presets">Fault presets</button>
+          <button class="deck-tab" role="tab" aria-selected="false" data-deck="activity">Activity <span id="activity-count" class="num">(0)</span></button>
         </div>
 
-        <div id="workbench-body" class="workbench-body">
-          <!-- Dynamically rendered by JS -->
-        </div>
-      </section>
+        <!-- TAB 1: INVOICE UPLOAD & DYNAMIC PARAMETERS -->
+        <div id="deck-invoice" class="deck-body">
+          <label id="upload-dropzone" class="upload-zone" for="invoice-file-input">
+            <input
+              id="invoice-file-input"
+              type="file"
+              accept=".pdf,.json,.csv,.txt,.md,.png,.jpg,.jpeg,.webp"
+              aria-label="Upload invoice file"
+            />
+            <div class="upload-icon" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+            </div>
+            <div class="upload-title">Upload invoice to extract fields</div>
+            <div class="upload-hint">Drop PDF, JSON, CSV, TXT, or image — or enter values below</div>
+          </label>
 
-      <!-- RIGHT COLUMN: SPACIOUS 3D PROCESS STAGE (TOP) + INVOICE & RUN DECK (BOTTOM) -->
+          <div id="upload-feedback" class="upload-feedback" role="status" aria-live="polite">
+            <span id="upload-feedback-text"></span>
+            <button id="btn-clear-upload" class="upload-clear-btn" type="button">Clear</button>
+          </div>
+
+          <form id="custom-workflow-form" class="custom-form" novalidate>
+            <div class="form-section-title">
+              <span>Invoice details</span>
+              <span id="source-tag" class="mono" style="font-size:10.5px;color:var(--ink-muted);">Awaiting input</span>
+            </div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="inp-invoice-id">Invoice ID</label>
+                <input id="inp-invoice-id" class="mono" type="text" value="" placeholder="Upload or enter ID" autocomplete="off" required />
+              </div>
+              <div class="field">
+                <label for="inp-amount">Amount (USD)</label>
+                <input id="inp-amount" class="mono num" type="number" step="0.01" min="0.01" value="" placeholder="0.00" required />
+              </div>
+              <div class="field span-2">
+                <label for="inp-vendor">Vendor</label>
+                <input id="inp-vendor" type="text" value="" placeholder="Extracted or typed vendor name" autocomplete="off" required />
+              </div>
+              <div class="field span-2">
+                <label for="inp-spend-cap">Spend cap (USD)</label>
+                <input id="inp-spend-cap" class="mono num" type="number" step="0.01" min="0.01" value="" placeholder="Enter spending limit for this run" required />
+              </div>
+            </div>
+
+            <details class="constraints-box">
+              <summary>Runtime &amp; fault overrides (optional)</summary>
+              <div class="constraints-inner">
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="inp-ttl">Credential TTL (s)</label>
+                    <input id="inp-ttl" class="mono num" type="number" value="" placeholder="300 (neg = expired)" />
+                  </div>
+                  <div class="field">
+                    <label for="inp-revoked-scope">Revoked scope</label>
+                    <select id="inp-revoked-scope">
+                      <option value="">None</option>
+                      <option value="portal:read">portal:read</option>
+                      <option value="billing:pay">billing:pay</option>
+                      <option value="store:write">store:write</option>
+                      <option value="store:read">store:read</option>
+                      <option value="portal:archive">portal:archive</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="inp-req-field">Required ID field</label>
+                    <input id="inp-req-field" class="mono" type="text" value="" placeholder="invoice_id" />
+                  </div>
+                  <div class="field">
+                    <label for="inp-selector">Submit selector</label>
+                    <input id="inp-selector" class="mono" type="text" value="" placeholder="#btn-archive-submit" />
+                  </div>
+                  <div class="field">
+                    <label for="inp-latency">Service latency (ms)</label>
+                    <input id="inp-latency" class="mono num" type="number" min="0" value="" placeholder="28" />
+                  </div>
+                  <div class="field">
+                    <label for="inp-timeout">Router timeout (ms)</label>
+                    <input id="inp-timeout" class="mono num" type="number" min="50" value="" placeholder="800" />
+                  </div>
+                  <div class="field span-2">
+                    <label for="inp-provider">Diagnosis engine</label>
+                    <select id="inp-provider">
+                      <option value="auto">Auto (server default)</option>
+                      <option value="gemini">Gemini live API</option>
+                      <option value="cached">Cached analysis</option>
+                      <option value="rules">Deterministic rules</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <div id="custom-form-error" class="form-error" role="alert"></div>
+
+            <div class="form-actions">
+              <button id="btn-run-custom" class="btn-primary" type="submit">Run &amp; Evaluate</button>
+              <button id="btn-reset-all" class="btn-secondary" type="button">Reset</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- TAB 2: FAULT PRESETS -->
+        <div id="deck-presets" class="deck-body" style="display:none;">
+          <p class="preset-intro">
+            Trigger a deterministic failure scenario to observe live 3D diagnostics, isolated replay verification, and guarded recovery.
+          </p>
+          <div id="preset-grid" class="preset-grid"></div>
+        </div>
+
+        <!-- TAB 3: ACTIVITY LOG -->
+        <div id="deck-activity" class="deck-body" style="display:none;">
+          <div id="activity-list" class="activity-list">
+            <div class="activity-item">
+              <div class="activity-detail">No activity recorded yet. Upload an invoice or trigger a preset to begin.</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT COLUMN: SPACIOUS 3D PROCESS STAGE + EXECUTION WORKBENCH -->
       <div class="right-workspace">
         <!-- TOP-RIGHT: SPACIOUS 3D LIVE PROCESS STAGE -->
         <section class="stage-panel" aria-label="3D live process theater">
@@ -1504,7 +1591,7 @@
             <div class="stage-identity" data-testid="stage-invoice-hud">
               <span class="stage-eyebrow">Live Execution Stage</span>
               <span id="stage-invoice-title" class="stage-invoice-title">No invoice loaded</span>
-              <span id="stage-invoice-sub" class="stage-invoice-sub">Upload an invoice or enter details below</span>
+              <span id="stage-invoice-sub" class="stage-invoice-sub">Upload an invoice or enter details on the left</span>
             </div>
 
             <div class="stage-legend" aria-label="3D zone legend">
@@ -1531,137 +1618,27 @@
           </div>
         </section>
 
-        <!-- BOTTOM-RIGHT: INVOICE & RUN / FAULT PRESETS / ACTIVITY DECK -->
-        <aside class="surface-card" aria-label="Invoice intake and controls">
-          <div class="deck-tabs" role="tablist" aria-label="Control deck sections">
-            <div class="deck-tabs-group">
-              <button class="deck-tab active" role="tab" aria-selected="true" data-deck="invoice">Invoice &amp; Run</button>
-              <button class="deck-tab" role="tab" aria-selected="false" data-deck="presets">Fault presets</button>
-              <button class="deck-tab" role="tab" aria-selected="false" data-deck="activity">Activity <span id="activity-count" class="num">(0)</span></button>
+        <!-- BOTTOM-RIGHT: EXECUTION & RECOVERY WORKBENCH -->
+        <section class="surface-card" aria-label="Execution and recovery workbench">
+          <div class="workbench-header">
+            <div class="wb-title-group">
+              <h2 class="wb-title">Execution &amp; Recovery Workbench</h2>
+              <span id="wb-status-note" class="wb-status-note">Standby</span>
             </div>
-            <span id="source-tag" class="mono" style="font-size:11px;color:var(--ink-muted);">Awaiting input</span>
-          </div>
 
-          <!-- TAB 1: INVOICE UPLOAD & DYNAMIC PARAMETERS (HORIZONTAL LAYOUT) -->
-          <div id="deck-invoice" class="deck-body">
-            <div class="intake-horizontal">
-              <div class="upload-col">
-                <label id="upload-dropzone" class="upload-zone" for="invoice-file-input">
-                  <input
-                    id="invoice-file-input"
-                    type="file"
-                    accept=".pdf,.json,.csv,.txt,.md,.png,.jpg,.jpeg,.webp"
-                    aria-label="Upload invoice file"
-                  />
-                  <div class="upload-icon" aria-hidden="true">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                      <polyline points="17 8 12 3 7 8"/>
-                      <line x1="12" y1="3" x2="12" y2="15"/>
-                    </svg>
-                  </div>
-                  <div class="upload-title">Upload invoice to extract fields</div>
-                  <div class="upload-hint">Drop PDF, JSON, CSV, TXT, or image — or type values on the right</div>
-                </label>
-
-                <div id="upload-feedback" class="upload-feedback" role="status" aria-live="polite">
-                  <span id="upload-feedback-text"></span>
-                  <button id="btn-clear-upload" class="upload-clear-btn" type="button">Clear</button>
-                </div>
-              </div>
-
-              <form id="custom-workflow-form" class="custom-form" novalidate>
-                <div class="form-grid">
-                  <div class="field">
-                    <label for="inp-invoice-id">Invoice ID</label>
-                    <input id="inp-invoice-id" class="mono" type="text" value="" placeholder="Upload or enter ID" autocomplete="off" required />
-                  </div>
-                  <div class="field">
-                    <label for="inp-amount">Amount (USD)</label>
-                    <input id="inp-amount" class="mono num" type="number" step="0.01" min="0.01" value="" placeholder="0.00" required />
-                  </div>
-                  <div class="field">
-                    <label for="inp-vendor">Vendor</label>
-                    <input id="inp-vendor" type="text" value="" placeholder="Extracted or typed vendor name" autocomplete="off" required />
-                  </div>
-                  <div class="field">
-                    <label for="inp-spend-cap">Spend cap (USD)</label>
-                    <input id="inp-spend-cap" class="mono num" type="number" step="0.01" min="0.01" value="" placeholder="Enter spending limit" required />
-                  </div>
-                </div>
-
-                <details class="constraints-box">
-                  <summary>Runtime &amp; fault overrides (optional)</summary>
-                  <div class="constraints-inner">
-                    <div class="constraints-grid">
-                      <div class="field">
-                        <label for="inp-ttl">Credential TTL (s)</label>
-                        <input id="inp-ttl" class="mono num" type="number" value="" placeholder="300 (neg = expired)" />
-                      </div>
-                      <div class="field">
-                        <label for="inp-revoked-scope">Revoked scope</label>
-                        <select id="inp-revoked-scope">
-                          <option value="">None</option>
-                          <option value="portal:read">portal:read</option>
-                          <option value="billing:pay">billing:pay</option>
-                          <option value="store:write">store:write</option>
-                          <option value="store:read">store:read</option>
-                          <option value="portal:archive">portal:archive</option>
-                        </select>
-                      </div>
-                      <div class="field">
-                        <label for="inp-req-field">Required ID field</label>
-                        <input id="inp-req-field" class="mono" type="text" value="" placeholder="invoice_id" />
-                      </div>
-                      <div class="field">
-                        <label for="inp-selector">Submit selector</label>
-                        <input id="inp-selector" class="mono" type="text" value="" placeholder="#btn-archive-submit" />
-                      </div>
-                      <div class="field">
-                        <label for="inp-latency">Service latency (ms)</label>
-                        <input id="inp-latency" class="mono num" type="number" min="0" value="" placeholder="28" />
-                      </div>
-                      <div class="field">
-                        <label for="inp-timeout">Router timeout (ms)</label>
-                        <input id="inp-timeout" class="mono num" type="number" min="50" value="" placeholder="800" />
-                      </div>
-                      <div class="field span-2">
-                        <label for="inp-provider">Diagnosis engine</label>
-                        <select id="inp-provider">
-                          <option value="auto">Auto (server default)</option>
-                          <option value="gemini">Gemini live API</option>
-                          <option value="cached">Cached analysis</option>
-                          <option value="rules">Deterministic rules</option>
-                        </select>
-                      </div>
-                    </div>
-                  </div>
-                </details>
-
-                <div id="custom-form-error" class="form-error" role="alert"></div>
-
-                <div class="form-actions">
-                  <button id="btn-reset-all" class="btn-secondary" type="button">Reset</button>
-                  <button id="btn-run-custom" class="btn-primary" type="submit">Run &amp; Evaluate</button>
-                </div>
-              </form>
+            <div id="stage-strip" class="stage-strip" aria-label="Recovery pipeline stages">
+              <div class="stage-node" data-stage="detect"><span class="stage-num">01</span> Detect</div>
+              <div class="stage-node" data-stage="analyze"><span class="stage-num">02</span> Analyze</div>
+              <div class="stage-node" data-stage="plan"><span class="stage-num">03</span> Plan</div>
+              <div class="stage-node" data-stage="verify"><span class="stage-num">04</span> Verify</div>
+              <div class="stage-node" data-stage="apply"><span class="stage-num">05</span> Apply</div>
             </div>
           </div>
 
-          <!-- TAB 2: FAULT PRESETS -->
-          <div id="deck-presets" class="deck-body" style="display:none;">
-            <div id="preset-grid" class="preset-grid"></div>
+          <div id="workbench-body" class="workbench-body">
+            <!-- Dynamically rendered by JS -->
           </div>
-
-          <!-- TAB 3: ACTIVITY LOG -->
-          <div id="deck-activity" class="deck-body" style="display:none;">
-            <div id="activity-list" class="activity-list">
-              <div class="activity-item">
-                <div class="activity-detail">No activity recorded yet. Upload an invoice or trigger a preset to begin.</div>
-              </div>
-            </div>
-          </div>
-        </aside>
+        </section>
       </div>
     </section>
 
@@ -2280,7 +2257,7 @@
           subEl.textContent = `${vendorPart}${statusPart}`;
         } else {
           titleEl.textContent = 'No invoice loaded';
-          subEl.textContent = 'Upload an invoice or enter details below';
+          subEl.textContent = 'Upload an invoice or enter details on the left';
         }
 
         const snap = state.runtime_snapshot || {};
@@ -2366,8 +2343,8 @@
 
           const calloutHtml = isIdle
             ? `<div class="idle-callout">
-                 <span><strong>Standby.</strong> Upload an invoice or enter invoice details in <strong>Invoice &amp; Run</strong> on the right, then click <strong>Run &amp; Evaluate</strong>.</span>
-                 <span class="mono" style="font-size:11px;color:var(--ink-muted);">6 governed workflow operations</span>
+                 <span><strong>Standby.</strong> Upload an invoice or type your own invoice fields on the left, then click <strong>Run &amp; Evaluate</strong>.</span>
+                 <span class="mono" style="font-size:11px;color:var(--ink-muted);">6 governed ops</span>
                </div>`
             : run.status === 'ok'
               ? `<div class="idle-callout" style="background:var(--green-soft);border-color:var(--green-border);color:#14532d;">
