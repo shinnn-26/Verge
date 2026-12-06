@@ -1,0 +1,24 @@
+{
+  "workers": {
+    "worker-ap-01": {
+      "allowed_operations": [
+        "authenticate",
+        "fetch_invoice",
+        "settle_invoice",
+        "write_memo",
+        "read_memo",
+        "archive_invoice"
+      ],
+      "allowed_scopes": [
+        "portal:auth",
+        "invoices:read",
+        "billing:write",
+        "memos:write",
+        "memos:read",
+        "invoices:archive"
+      ],
+      "approval_operations": [],
+      "principal": "accounts-payable"
+    }
+  }
+}

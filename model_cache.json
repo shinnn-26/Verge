@@ -1,0 +1,154 @@
+{
+  "14f5a7fe3928f22890231f085b338c422e30c5992c35c54502f88529e176a760": {
+    "model": "deterministic-rules-seed",
+    "response": {
+      "action_type": "adjust_timeout_retry",
+      "explanation": "Raise router timeout_ms to 3000ms (above observed 1850ms) and enable 2 automatic retries.",
+      "params": {
+        "max_retries": 2,
+        "timeout_ms": 3000
+      },
+      "risk": "low"
+    },
+    "source": "offline_seed_cache"
+  },
+  "1b57bf78cd26ce37927364b6ddf0885edbfbd74cb85aadd908f1464603b4c273": {
+    "model": "deterministic-rules-seed",
+    "response": {
+      "action_type": "map_payload_field",
+      "explanation": "Configure router field translation from 'invoice_id' to 'invoiceRef' for 'fetch_invoice'.",
+      "params": {
+        "from_field": "invoice_id",
+        "operation": "fetch_invoice",
+        "to_field": "invoiceRef"
+      },
+      "risk": "low"
+    },
+    "source": "offline_seed_cache"
+  },
+  "24213173dff884102dca8a36e2b6aa5943a9947cf93a9fd8fb14b79e3bc92136": {
+    "model": "deterministic-rules-seed",
+    "response": {
+      "category": "selector_drift",
+      "confidence": 0.93,
+      "evidence": [
+        6
+      ],
+      "root_cause": "Step 6 (archive_invoice) failed because the vendor portal changed a DOM selector referenced by the router selector map (Portal selector mismatch for 'archive_submit': attempted '#btn-archive-submit', portal now renders '#submit-archive-v2'.)."
+    },
+    "source": "offline_seed_cache"
+  },
+  "291a10c7d275671823ab43ff3929edb365573d9da575ea8139fd6196760d601c": {
+    "model": "deterministic-rules-seed",
+    "response": {
+      "category": "cap_exceeded",
+      "confidence": 0.93,
+      "evidence": [
+        3
+      ],
+      "root_cause": "Step 3 (settle_invoice) was halted by virtual billing controls because the invoice amount exceeds the worker's configured spend cap (Settlement of $1350.00 for INV-4188 would bring spent to $1350.00, exceeding spend_cap $1000.00.)."
+    },
+    "source": "offline_seed_cache"
+  },
+  "72c65b6d0e76339bf6c96899c218271d70c4dbe34da921d159a7bfb17124d81a": {
+    "model": "deterministic-rules-seed",
+    "response": {
+      "category": "credential_expired",
+      "confidence": 0.93,
+      "evidence": [
+        1
+      ],
+      "root_cause": "Step 1 (authenticate) was rejected by credential verification because the worker's signed JWT expired before invocation."
+    },
+    "source": "offline_seed_cache"
+  },
+  "7abf5c9f95e110e7c31c8c97ed18eaec113c9b9e61d50d7b8741bfa02d378584": {
+    "model": "deterministic-rules-seed",
+    "response": {
+      "action_type": "raise_spend_cap",
+      "explanation": "Increase 'worker-ap-01' spend cap to $1,400.00 to cover the $1,350.00 settlement; classified HIGH RISK for mandatory operator sign-off.",
+      "params": {
+        "new_cap": 1400.0,
+        "worker_id": "worker-ap-01"
+      },
+      "risk": "high"
+    },
+    "source": "offline_seed_cache"
+  },
+  "7cfe6a9d2fbd7c1f8db6d638f2569498c8790a15d8de1ecae8eafe30cb431a4e": {
+    "model": "deterministic-rules-seed",
+    "response": {
+      "action_type": "grant_permission",
+      "explanation": "Grant the missing 'invoices:archive' scope to 'worker-ap-01' in runtime policy and reissue credential claims.",
+      "params": {
+        "operation": "archive_invoice",
+        "scope": "invoices:archive",
+        "worker_id": "worker-ap-01"
+      },
+      "risk": "low"
+    },
+    "source": "offline_seed_cache"
+  },
+  "80f53dadad3b150d28fd37a74e3c1e8d0df5ea61ace434344288dcf214d2b725": {
+    "model": "deterministic-rules-seed",
+    "response": {
+      "action_type": "rotate_credential",
+      "explanation": "Issue a fresh signed JWT for 'worker-ap-01' with a 300-second TTL so portal authentication succeeds.",
+      "params": {
+        "ttl": 300,
+        "worker_id": "worker-ap-01"
+      },
+      "risk": "low"
+    },
+    "source": "offline_seed_cache"
+  },
+  "9deb59b2234c5b94477246150a911cebf1e75589f8771c7e724c526d89862a5c": {
+    "model": "deterministic-rules-seed",
+    "response": {
+      "category": "upstream_timeout",
+      "confidence": 0.93,
+      "evidence": [
+        6
+      ],
+      "root_cause": "Step 6 (archive_invoice) timed out waiting on the upstream service under the active timeout and retry thresholds (Upstream vendor portal timed out on 'archive_invoice' after 800ms (observed 1850ms).)."
+    },
+    "source": "offline_seed_cache"
+  },
+  "d79ccaf283f7ce8cdebb12bc737589e5ec71911ea2e1fb35a5a2e4411c79ee28": {
+    "model": "deterministic-rules-seed",
+    "response": {
+      "category": "payload_drift",
+      "confidence": 0.93,
+      "evidence": [
+        2
+      ],
+      "root_cause": "Step 2 (fetch_invoice) failed schema validation because the upstream endpoint renamed a required input field (Operation 'fetch_invoice' expected field 'invoiceRef', but received keys ['invoice_id'].)."
+    },
+    "source": "offline_seed_cache"
+  },
+  "e4caaf767075bdb8646d4e5af1180be98cf4b505fb38560ebe6ffdc0b62167e1": {
+    "model": "deterministic-rules-seed",
+    "response": {
+      "action_type": "remap_selector",
+      "explanation": "Update router selector_map['archive_submit'] to match the portal's current selector '#submit-archive-v2'.",
+      "params": {
+        "element": "archive_submit",
+        "selector": "#submit-archive-v2"
+      },
+      "risk": "low"
+    },
+    "source": "offline_seed_cache"
+  },
+  "e4cd6e95ca9c14edb2a5f5b7ca659e63f8da0dbe758b30bb96c6b7747df6159e": {
+    "model": "deterministic-rules-seed",
+    "response": {
+      "category": "permission_denied",
+      "confidence": 0.93,
+      "evidence": [
+        6
+      ],
+      "root_cause": "Step 6 (archive_invoice) was blocked by policy enforcement because a required scope is missing (Worker 'worker-ap-01' is denied operation 'archive_invoice': missing scope 'invoices:archive'.)."
+    },
+    "source": "offline_seed_cache"
+  }
+}

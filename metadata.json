@@ -1,0 +1,6 @@
+{
+  "name": "AgentKit + Watchdog",
+  "description": "The infrastructure for AI agents, kept alive by an AI on-call engineer. Structured tool gateway, identity, permissions, mock payments, sandbox replay, and automated incident recovery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

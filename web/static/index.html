@@ -1,0 +1,2712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verge — Autonomous Workflow Recovery Runtime</title>
+  <meta name="description" content="Verge detects workflow faults, diagnoses root causes, proves remediations in an isolated clone, and executes live recovery." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #f3f1eb;
+      --bg-surface: #ffffff;
+      --bg-sub: #faf9f5;
+      --bg-hover: #f4f2ec;
+      --bg-stage: #111317;
+      --border: #e3e0d6;
+      --border-strong: #cfcbb9;
+      --ink-primary: #161514;
+      --ink-secondary: #535049;
+      --ink-muted: #7a766d;
+      --accent: #d94e28;
+      --accent-hover: #bf411f;
+      --accent-soft: #fdf2ee;
+      --green: #15803d;
+      --green-soft: #eef8f1;
+      --green-border: #bbf7d0;
+      --amber: #b45309;
+      --amber-soft: #fef7eb;
+      --amber-border: #fde68a;
+      --red: #be123c;
+      --red-soft: #fef1f4;
+      --red-border: #fecdd3;
+      --font-sans: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.42;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    @media (min-width: 1100px) {
+      body.mode-control {
+        height: 100vh;
+        overflow: hidden;
+      }
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, opacity 140ms ease;
+    }
+
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .mono { font-family: var(--font-mono); }
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* =================================================================
+       TOP BAR (52px, 3-Zone Contract)
+       ================================================================= */
+    .topbar {
+      height: 52px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 18px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--ink-primary);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-mark svg { width: 14px; height: 14px; }
+
+    .brand-name {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--ink-primary);
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+      padding-left: 9px;
+      border-left: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-canvas);
+      padding: 3px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+    }
+
+    .nav-tab {
+      padding: 5px 14px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      border-radius: 6px;
+    }
+
+    .nav-tab:hover { color: var(--ink-primary); }
+
+    .nav-tab.active {
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(22, 21, 20, 0.08);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .health-readout {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--green);
+      white-space: nowrap;
+    }
+
+    .health-readout.fault_active { color: var(--red); }
+    .health-readout.recovering { color: var(--amber); }
+
+    .health-square {
+      width: 7px;
+      height: 7px;
+      border-radius: 2px;
+      background: currentColor;
+    }
+
+    .toggle-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .toggle-inline input { accent-color: var(--accent); cursor: pointer; }
+
+    /* Buttons */
+    .btn-primary {
+      padding: 7px 14px;
+      border-radius: var(--radius-md);
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    .btn-secondary {
+      padding: 6px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-primary);
+      font-size: 12.5px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .btn-secondary:hover:not(:disabled) { background: var(--bg-hover); }
+
+    .btn-approve {
+      padding: 7px 14px;
+      border-radius: var(--radius-md);
+      background: var(--green);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .btn-approve:hover:not(:disabled) { background: #166534; }
+
+    .btn-approve-high {
+      padding: 7px 14px;
+      border-radius: var(--radius-md);
+      background: var(--amber);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .btn-approve-high:hover:not(:disabled) { background: #92400e; }
+
+    .btn-danger-ghost {
+      padding: 6px 11px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--red-border);
+      color: var(--red);
+      font-size: 12.5px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .btn-danger-ghost:hover:not(:disabled) { background: var(--red-soft); }
+
+    /* Optional Compact Strip (Guided Captions / Recovery Banner) */
+    .notification-ribbon {
+      display: none;
+      flex-shrink: 0;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 18px;
+      background: var(--bg-sub);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .notification-ribbon.visible { display: flex; }
+
+    .notification-ribbon.banner-mode {
+      background: var(--green-soft);
+      border-bottom-color: var(--green-border);
+      color: #14532d;
+    }
+
+    .ribbon-lead {
+      font-weight: 700;
+      color: var(--accent);
+      margin-right: 6px;
+    }
+
+    .notification-ribbon.banner-mode .ribbon-lead { color: var(--green); }
+
+    /* =================================================================
+       MAIN WORKSPACE SHELL
+       ================================================================= */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      max-width: 1680px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .control-view {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 404px minmax(0, 1fr);
+      gap: 14px;
+    }
+
+    .control-view.hidden { display: none; }
+
+    @media (max-width: 1099px) {
+      .control-view {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto;
+      }
+      .brand-sub { display: none; }
+    }
+
+    /* =================================================================
+       SHARED SURFACE CARD & BOTTOM-RIGHT INVOICE / CONTROL DECK
+       ================================================================= */
+    .surface-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .deck-tabs {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-sub);
+    }
+
+    .deck-tabs-group {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .deck-tab {
+      padding: 9px 2px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+    }
+
+    .deck-tab:hover { color: var(--ink-primary); }
+
+    .deck-tab.active {
+      color: var(--ink-primary);
+      font-weight: 700;
+      border-bottom-color: var(--accent);
+    }
+
+    .deck-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .intake-horizontal {
+      display: grid;
+      grid-template-columns: 276px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .intake-horizontal { grid-template-columns: 1fr; }
+    }
+
+    .upload-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Upload Dropzone */
+    .upload-zone {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 5px;
+      padding: 14px 12px;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--bg-sub);
+      cursor: pointer;
+      transition: border-color 150ms ease, background-color 150ms ease;
+    }
+
+    .upload-zone:hover,
+    .upload-zone.drag-over {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .upload-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .upload-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+    }
+
+    .upload-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .upload-hint {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .upload-feedback {
+      display: none;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 11.5px;
+      line-height: 1.4;
+      background: var(--green-soft);
+      border: 1px solid var(--green-border);
+      color: #14532d;
+    }
+
+    .upload-feedback.visible { display: flex; }
+
+    .upload-feedback.warn {
+      background: var(--amber-soft);
+      border-color: var(--amber-border);
+      color: #78350f;
+    }
+
+    .upload-feedback.err {
+      background: var(--red-soft);
+      border-color: var(--red-border);
+      color: var(--red);
+    }
+
+    .upload-clear-btn {
+      font-size: 11px;
+      font-weight: 600;
+      color: inherit;
+      text-decoration: underline;
+      flex-shrink: 0;
+    }
+
+    /* Form Controls */
+    .custom-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .form-section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      padding-bottom: 4px;
+      border-bottom: 1px solid #eceae2;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 12px;
+    }
+
+    .constraints-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px 10px;
+    }
+
+    @media (max-width: 960px) {
+      .constraints-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .field.span-2 { grid-column: 1 / -1; }
+
+    .field label {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .field input,
+    .field select,
+    .toolbar-control input,
+    .toolbar-control select {
+      width: 100%;
+      height: 32px;
+      padding: 4px 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      transition: border-color 140ms ease, background-color 140ms ease;
+    }
+
+    .field input::placeholder { color: #a19c91; }
+    .field input.mono { font-family: var(--font-mono); font-size: 12px; }
+
+    .field input.extracted-highlight {
+      border-color: var(--green);
+      background: #f5fbf7;
+    }
+
+    .field input:focus,
+    .field select:focus {
+      border-color: var(--accent);
+    }
+
+    details.constraints-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-sub);
+    }
+
+    details.constraints-box summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    details.constraints-box summary::-webkit-details-marker { display: none; }
+    details.constraints-box summary::after {
+      content: "+";
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+    details.constraints-box[open] summary::after { content: "−"; }
+
+    .constraints-inner {
+      padding: 2px 10px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border-top: 1px solid #eceae2;
+      padding-top: 9px;
+    }
+
+    .form-error {
+      display: none;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--red-soft);
+      border: 1px solid var(--red-border);
+      color: var(--red);
+      font-size: 12px;
+    }
+
+    .form-error.visible { display: block; }
+
+    .form-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    .form-actions .btn-primary { min-width: 170px; height: 34px; }
+    .form-actions .btn-secondary { height: 34px; }
+
+    /* Fault Presets (2-column wide layout in bottom-right deck) */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 820px) {
+      .preset-grid { grid-template-columns: 1fr; }
+    }
+
+    .preset-intro {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      line-height: 1.4;
+    }
+
+    .preset-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      padding: 9px 11px;
+      border-radius: var(--radius-md);
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+    }
+
+    .preset-btn:hover:not(:disabled) {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .preset-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .preset-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .preset-desc {
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .preset-meta {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .preset-meta.blind { color: var(--accent); }
+    .preset-meta.high { color: var(--amber); }
+
+    /* Activity Log */
+    .activity-list {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .activity-item {
+      padding: 8px 10px;
+      border-bottom: 1px solid #eceae2;
+      font-size: 11.5px;
+    }
+    .activity-item:last-child { border-bottom: none; }
+
+    .activity-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 2px;
+    }
+
+    .activity-event {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .activity-time {
+      font-size: 10.5px;
+      color: var(--ink-muted);
+    }
+
+    .activity-detail {
+      color: var(--ink-secondary);
+      line-height: 1.38;
+    }
+
+    /* =================================================================
+       RIGHT COLUMN: SPACIOUS 3D STAGE (TOP) + INVOICE & RUN DECK (BOTTOM)
+       ================================================================= */
+    .right-workspace {
+      display: grid;
+      grid-template-rows: minmax(380px, 1.54fr) minmax(244px, 1fr);
+      gap: 14px;
+      min-height: 0;
+      min-width: 0;
+    }
+
+    @media (max-width: 1099px) {
+      .right-workspace {
+        grid-template-rows: 420px auto;
+      }
+    }
+
+    /* 3D STAGE */
+    .stage-panel {
+      position: relative;
+      background: var(--bg-stage);
+      border: 1px solid #242833;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stage-canvas-host {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .stage-canvas-host canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    .stage-hud-top {
+      position: relative;
+      z-index: 5;
+      pointer-events: none;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 16px;
+    }
+
+    .stage-identity {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      background: rgba(17, 19, 23, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius-md);
+      padding: 7px 11px;
+    }
+
+    .stage-eyebrow {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #9ca3af;
+    }
+
+    .stage-invoice-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #f8fafc;
+      letter-spacing: -0.01em;
+    }
+
+    .stage-invoice-sub {
+      font-size: 11.5px;
+      color: #cbd5e1;
+    }
+
+    .stage-legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(17, 19, 23, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius-md);
+      padding: 6px 11px;
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+
+    .stage-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .legend-key {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: #d94e28;
+      font-weight: 700;
+    }
+
+    .stage-hud-bottom {
+      position: relative;
+      z-index: 5;
+      margin-top: auto;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 16px;
+      pointer-events: none;
+    }
+
+    .runtime-strip {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      background: rgba(17, 19, 23, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius-md);
+      padding: 6px 11px;
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+
+    .rt-item {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .rt-label { color: #94a3b8; }
+    .rt-val { color: #f8fafc; font-weight: 600; font-family: var(--font-mono); }
+
+    .camera-dock {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(17, 19, 23, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius-md);
+      padding: 3px;
+    }
+
+    .cam-btn {
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    .cam-btn:hover { color: #ffffff; background: rgba(255, 255, 255, 0.08); }
+
+    .cam-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* =================================================================
+       LEFT FULL-HEIGHT COLUMN: EXECUTION & RECOVERY WORKBENCH
+       ================================================================= */
+    .workbench-header {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--bg-sub);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .wb-title-group {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .wb-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .wb-status-note {
+      font-size: 11px;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 5-Stage Recovery Strip across Left Column */
+    .stage-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .stage-node {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 4px 4px;
+      border-radius: 5px;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .stage-node .stage-num {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      opacity: 0.85;
+    }
+
+    .stage-node.completed {
+      background: var(--green-soft);
+      border-color: var(--green-border);
+      color: var(--green);
+      font-weight: 600;
+    }
+
+    .stage-node.active {
+      background: var(--accent-soft);
+      border-color: #f3c6b7;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .stage-node.escalated {
+      background: var(--amber-soft);
+      border-color: var(--amber-border);
+      color: var(--amber);
+      font-weight: 700;
+    }
+
+    .workbench-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Idle / Healthy Step List in Left Full-Height Column */
+    .idle-callout {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--ink-secondary);
+    }
+
+    .idle-callout strong { color: var(--ink-primary); }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    .step-tile {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 10px 11px;
+      min-width: 0;
+      border-radius: var(--radius-md);
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+    }
+
+    .step-tile.ok {
+      background: #f5fbf7;
+      border-color: var(--green-border);
+    }
+
+    .step-tile.err {
+      background: var(--red-soft);
+      border-color: var(--red-border);
+    }
+
+    .step-tile-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+    }
+
+    .step-idx { color: var(--ink-muted); font-weight: 600; }
+    .step-op {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .step-detail {
+      font-size: 11px;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .st-ok { color: var(--green); font-weight: 700; }
+    .st-err { color: var(--red); font-weight: 700; }
+    .st-muted { color: var(--ink-muted); }
+
+    /* Active Case Vertical Flow inside Full-Height Left Workbench */
+    .case-split {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .case-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .diag-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+    }
+
+    .cat-code {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .blind-note {
+      font-weight: 600;
+      color: var(--amber);
+    }
+
+    .root-cause-text {
+      font-size: 13px;
+      line-height: 1.48;
+      color: var(--ink-primary);
+    }
+
+    .conf-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+    }
+
+    .conf-track {
+      width: 120px;
+      height: 5px;
+      border-radius: 3px;
+      background: #e7e4db;
+      overflow: hidden;
+    }
+
+    .conf-fill {
+      height: 100%;
+      background: var(--ink-primary);
+      transition: width 220ms ease;
+    }
+
+    .mini-diff-table-wrap {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+    }
+
+    table.data-table th {
+      text-align: left;
+      padding: 5px 8px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      background: var(--bg-sub);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.data-table td {
+      padding: 4.5px 8px;
+      border-bottom: 1px solid #eceae2;
+      vertical-align: middle;
+    }
+
+    table.data-table tr:last-child td { border-bottom: none; }
+    table.data-table tr.row-failed { background: var(--red-soft); }
+    table.data-table tr.row-changed { background: var(--amber-soft); }
+    table.data-table tr.row-missing { opacity: 0.5; }
+    .num-col { text-align: right; }
+
+    .remediation-card {
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .remediation-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .remediation-name {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .risk-label { font-size: 11px; font-weight: 700; }
+    .risk-label.low { color: var(--green); }
+    .risk-label.high { color: var(--amber); }
+
+    .params-line {
+      padding: 6px 9px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-primary);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .proof-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--green-soft);
+      border: 1px solid var(--green-border);
+      font-size: 11.5px;
+      color: #14532d;
+      flex-wrap: wrap;
+    }
+
+    .proof-strip.failed {
+      background: var(--amber-soft);
+      border-color: var(--amber-border);
+      color: #78350f;
+    }
+
+    .action-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .applied-note {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--green);
+    }
+
+    /* =================================================================
+       BENCHMARKS VIEW
+       ================================================================= */
+    .benchmarks-view {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+      padding-bottom: 18px;
+    }
+
+    .benchmarks-view.active { display: flex; }
+
+    .bench-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 12px 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+
+    .bench-toolbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+    }
+
+    .toolbar-control input { width: 64px; text-align: center; }
+    .toolbar-control select { width: auto; min-width: 175px; }
+
+    .bench-status-text { font-size: 12.5px; color: var(--ink-secondary); }
+    .bench-status-text.ok { color: var(--green); font-weight: 500; }
+    .bench-status-text.err { color: var(--red); font-weight: 500; }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    @media (max-width: 900px) {
+      .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .kpi-cell {
+      padding: 16px 18px;
+      border-right: 1px solid var(--border);
+    }
+    .kpi-cell:last-child { border-right: none; }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      margin-bottom: 5px;
+    }
+
+    .kpi-val {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--ink-primary);
+    }
+
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-top: 3px;
+    }
+
+    .benchmarks-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 960px) {
+      .benchmarks-split { grid-template-columns: 1fr; }
+    }
+
+    .panel-pad {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel-heading {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    /* =================================================================
+       FOOTER (32px)
+       ================================================================= */
+    .footer-bar {
+      height: 32px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 18px;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .footer-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* =================================================================
+       HIGH-RISK APPROVAL MODAL
+       ================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(22, 21, 20, 0.62);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 470px;
+      background: var(--bg-surface);
+      border: 1px solid var(--amber-border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--amber);
+      letter-spacing: -0.02em;
+    }
+
+    .modal-body-text {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      line-height: 1.5;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding-top: 4px;
+    }
+  </style>
+</head>
+<body class="mode-control">
+  <!-- TOP NAVIGATION BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M4.5 5.5L12 19L19.5 5.5" stroke="#F3F1EB" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="12" cy="7.5" r="2.2" fill="#D94E28"/>
+        </svg>
+      </div>
+      <span class="brand-name">Verge</span>
+      <span class="brand-sub">Autonomous Workflow Recovery</span>
+    </div>
+
+    <nav class="nav-tabs" role="tablist" aria-label="Workspace views">
+      <button id="tab-control" class="nav-tab active" role="tab" aria-selected="true" data-view="control">Control Room</button>
+      <button id="tab-benchmarks" class="nav-tab" role="tab" aria-selected="false" data-view="benchmarks">Benchmarks</button>
+    </nav>
+
+    <div class="topbar-right">
+      <div id="health-readout" class="health-readout" aria-live="polite">
+        <span class="health-square" aria-hidden="true"></span>
+        <span id="health-text">Nominal</span>
+      </div>
+      <label class="toggle-inline">
+        <input id="toggle-captions" type="checkbox" />
+        <span>Guided captions</span>
+      </label>
+      <button id="btn-walkthrough" class="btn-secondary" type="button">Run walkthrough</button>
+    </div>
+  </header>
+
+  <!-- OPTIONAL NOTIFICATION RIBBON (Only shown for Guided Captions or Recovery Banner) -->
+  <div id="notification-ribbon" class="notification-ribbon" role="status" aria-live="polite">
+    <div>
+      <span id="ribbon-lead" class="ribbon-lead">Live narration</span>
+      <span id="ribbon-text"></span>
+    </div>
+    <button id="ribbon-dismiss" class="btn-secondary" type="button" style="padding:3px 9px;font-size:11px;display:none;">Dismiss</button>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="workspace">
+    <!-- CONTROL ROOM (VIEWPORT-LOCKED ON DESKTOP) -->
+    <section id="view-control" class="control-view" aria-label="Control Room">
+      <!-- LEFT FULL-HEIGHT COLUMN: EXECUTION & RECOVERY WORKBENCH -->
+      <section class="surface-card" aria-label="Execution and recovery workbench">
+        <div class="workbench-header">
+          <div class="wb-title-group">
+            <h2 class="wb-title">Execution &amp; Recovery Workbench</h2>
+            <span id="wb-status-note" class="wb-status-note">Awaiting invoice</span>
+          </div>
+
+          <div id="stage-strip" class="stage-strip" aria-label="Recovery pipeline stages">
+            <div class="stage-node" data-stage="detect"><span class="stage-num">01</span> Detect</div>
+            <div class="stage-node" data-stage="analyze"><span class="stage-num">02</span> Analyze</div>
+            <div class="stage-node" data-stage="plan"><span class="stage-num">03</span> Plan</div>
+            <div class="stage-node" data-stage="verify"><span class="stage-num">04</span> Verify</div>
+            <div class="stage-node" data-stage="apply"><span class="stage-num">05</span> Apply</div>
+          </div>
+        </div>
+
+        <div id="workbench-body" class="workbench-body">
+          <!-- Dynamically rendered by JS -->
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: SPACIOUS 3D PROCESS STAGE (TOP) + INVOICE & RUN DECK (BOTTOM) -->
+      <div class="right-workspace">
+        <!-- TOP-RIGHT: SPACIOUS 3D LIVE PROCESS STAGE -->
+        <section class="stage-panel" aria-label="3D live process theater">
+          <div id="stage-canvas-host" class="stage-canvas-host" data-testid="verge-stage-3d"></div>
+
+          <div class="stage-hud-top">
+            <div class="stage-identity" data-testid="stage-invoice-hud">
+              <span class="stage-eyebrow">Live Execution Stage</span>
+              <span id="stage-invoice-title" class="stage-invoice-title">No invoice loaded</span>
+              <span id="stage-invoice-sub" class="stage-invoice-sub">Upload an invoice or enter details below</span>
+            </div>
+
+            <div class="stage-legend" aria-label="3D zone legend">
+              <span><span class="legend-key">01</span> Execution Rail</span>
+              <span><span class="legend-key">02</span> Recovery Core</span>
+              <span><span class="legend-key">03</span> Isolation Chamber</span>
+            </div>
+          </div>
+
+          <div class="stage-hud-bottom">
+            <div id="runtime-strip" class="runtime-strip" data-testid="runtime-telemetry-strip">
+              <span class="rt-item"><span class="rt-label">Cap</span> <span id="rt-cap" class="rt-val">—</span></span>
+              <span class="rt-item"><span class="rt-label">Scopes</span> <span id="rt-scopes" class="rt-val">—</span></span>
+              <span class="rt-item"><span class="rt-label">Timeout</span> <span id="rt-timeout" class="rt-val">—</span></span>
+              <span class="rt-item"><span class="rt-label">Selector</span> <span id="rt-selector" class="rt-val">—</span></span>
+            </div>
+
+            <div class="camera-dock" role="group" aria-label="3D camera presets">
+              <button class="cam-btn active" type="button" data-cam="overview">Overview</button>
+              <button class="cam-btn" type="button" data-cam="rail">Execution Rail</button>
+              <button class="cam-btn" type="button" data-cam="core">Recovery Core</button>
+              <button class="cam-btn" type="button" data-cam="isolation">Isolation</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- BOTTOM-RIGHT: INVOICE & RUN / FAULT PRESETS / ACTIVITY DECK -->
+        <aside class="surface-card" aria-label="Invoice intake and controls">
+          <div class="deck-tabs" role="tablist" aria-label="Control deck sections">
+            <div class="deck-tabs-group">
+              <button class="deck-tab active" role="tab" aria-selected="true" data-deck="invoice">Invoice &amp; Run</button>
+              <button class="deck-tab" role="tab" aria-selected="false" data-deck="presets">Fault presets</button>
+              <button class="deck-tab" role="tab" aria-selected="false" data-deck="activity">Activity <span id="activity-count" class="num">(0)</span></button>
+            </div>
+            <span id="source-tag" class="mono" style="font-size:11px;color:var(--ink-muted);">Awaiting input</span>
+          </div>
+
+          <!-- TAB 1: INVOICE UPLOAD & DYNAMIC PARAMETERS (HORIZONTAL LAYOUT) -->
+          <div id="deck-invoice" class="deck-body">
+            <div class="intake-horizontal">
+              <div class="upload-col">
+                <label id="upload-dropzone" class="upload-zone" for="invoice-file-input">
+                  <input
+                    id="invoice-file-input"
+                    type="file"
+                    accept=".pdf,.json,.csv,.txt,.md,.png,.jpg,.jpeg,.webp"
+                    aria-label="Upload invoice file"
+                  />
+                  <div class="upload-icon" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                      <polyline points="17 8 12 3 7 8"/>
+                      <line x1="12" y1="3" x2="12" y2="15"/>
+                    </svg>
+                  </div>
+                  <div class="upload-title">Upload invoice to extract fields</div>
+                  <div class="upload-hint">Drop PDF, JSON, CSV, TXT, or image — or type values on the right</div>
+                </label>
+
+                <div id="upload-feedback" class="upload-feedback" role="status" aria-live="polite">
+                  <span id="upload-feedback-text"></span>
+                  <button id="btn-clear-upload" class="upload-clear-btn" type="button">Clear</button>
+                </div>
+              </div>
+
+              <form id="custom-workflow-form" class="custom-form" novalidate>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="inp-invoice-id">Invoice ID</label>
+                    <input id="inp-invoice-id" class="mono" type="text" value="" placeholder="Upload or enter ID" autocomplete="off" required />
+                  </div>
+                  <div class="field">
+                    <label for="inp-amount">Amount (USD)</label>
+                    <input id="inp-amount" class="mono num" type="number" step="0.01" min="0.01" value="" placeholder="0.00" required />
+                  </div>
+                  <div class="field">
+                    <label for="inp-vendor">Vendor</label>
+                    <input id="inp-vendor" type="text" value="" placeholder="Extracted or typed vendor name" autocomplete="off" required />
+                  </div>
+                  <div class="field">
+                    <label for="inp-spend-cap">Spend cap (USD)</label>
+                    <input id="inp-spend-cap" class="mono num" type="number" step="0.01" min="0.01" value="" placeholder="Enter spending limit" required />
+                  </div>
+                </div>
+
+                <details class="constraints-box">
+                  <summary>Runtime &amp; fault overrides (optional)</summary>
+                  <div class="constraints-inner">
+                    <div class="constraints-grid">
+                      <div class="field">
+                        <label for="inp-ttl">Credential TTL (s)</label>
+                        <input id="inp-ttl" class="mono num" type="number" value="" placeholder="300 (neg = expired)" />
+                      </div>
+                      <div class="field">
+                        <label for="inp-revoked-scope">Revoked scope</label>
+                        <select id="inp-revoked-scope">
+                          <option value="">None</option>
+                          <option value="portal:read">portal:read</option>
+                          <option value="billing:pay">billing:pay</option>
+                          <option value="store:write">store:write</option>
+                          <option value="store:read">store:read</option>
+                          <option value="portal:archive">portal:archive</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label for="inp-req-field">Required ID field</label>
+                        <input id="inp-req-field" class="mono" type="text" value="" placeholder="invoice_id" />
+                      </div>
+                      <div class="field">
+                        <label for="inp-selector">Submit selector</label>
+                        <input id="inp-selector" class="mono" type="text" value="" placeholder="#btn-archive-submit" />
+                      </div>
+                      <div class="field">
+                        <label for="inp-latency">Service latency (ms)</label>
+                        <input id="inp-latency" class="mono num" type="number" min="0" value="" placeholder="28" />
+                      </div>
+                      <div class="field">
+                        <label for="inp-timeout">Router timeout (ms)</label>
+                        <input id="inp-timeout" class="mono num" type="number" min="50" value="" placeholder="800" />
+                      </div>
+                      <div class="field span-2">
+                        <label for="inp-provider">Diagnosis engine</label>
+                        <select id="inp-provider">
+                          <option value="auto">Auto (server default)</option>
+                          <option value="gemini">Gemini live API</option>
+                          <option value="cached">Cached analysis</option>
+                          <option value="rules">Deterministic rules</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </details>
+
+                <div id="custom-form-error" class="form-error" role="alert"></div>
+
+                <div class="form-actions">
+                  <button id="btn-reset-all" class="btn-secondary" type="button">Reset</button>
+                  <button id="btn-run-custom" class="btn-primary" type="submit">Run &amp; Evaluate</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- TAB 2: FAULT PRESETS -->
+          <div id="deck-presets" class="deck-body" style="display:none;">
+            <div id="preset-grid" class="preset-grid"></div>
+          </div>
+
+          <!-- TAB 3: ACTIVITY LOG -->
+          <div id="deck-activity" class="deck-body" style="display:none;">
+            <div id="activity-list" class="activity-list">
+              <div class="activity-item">
+                <div class="activity-detail">No activity recorded yet. Upload an invoice or trigger a preset to begin.</div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- BENCHMARKS VIEW -->
+    <section id="view-benchmarks" class="benchmarks-view" aria-label="Benchmarks">
+      <div class="bench-toolbar">
+        <div class="bench-toolbar-controls">
+          <label class="toolbar-control">
+            <span>Trials per preset</span>
+            <input id="bench-runs-per-fault" class="mono num" type="number" min="1" max="10" value="3" />
+          </label>
+          <label class="toolbar-control">
+            <span>Engine</span>
+            <select id="bench-provider">
+              <option value="auto">Auto (server default)</option>
+              <option value="gemini">Gemini live API</option>
+              <option value="cached">Cached analysis</option>
+              <option value="rules">Deterministic rules</option>
+            </select>
+          </label>
+          <button id="btn-run-benchmarks" class="btn-primary" type="button">Run live benchmarks</button>
+        </div>
+        <span id="bench-status-text" class="bench-status-text">Ready to run live benchmarks</span>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-cell">
+          <div class="kpi-label">Verified recovery rate</div>
+          <div id="kpi-recovery" class="kpi-val num">—</div>
+          <div id="kpi-recovery-sub" class="kpi-sub">Across all evaluated runs</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">Avg time to verified</div>
+          <div id="kpi-ttv" class="kpi-val num">—</div>
+          <div class="kpi-sub">Detect → isolated replay pass</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">Core presets (F1–F4)</div>
+          <div id="kpi-core" class="kpi-val num">—</div>
+          <div id="kpi-core-sub" class="kpi-sub">Auth, schema, scope, budget</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">Blind zero-shot (F5–F6)</div>
+          <div id="kpi-blind" class="kpi-val num">—</div>
+          <div id="kpi-blind-sub" class="kpi-sub">DOM drift &amp; timeout storms</div>
+        </div>
+      </div>
+
+      <div class="benchmarks-split">
+        <div class="surface-card">
+          <div class="panel-pad">
+            <h3 class="panel-heading">Benchmark breakdown by fault preset</h3>
+            <div class="mini-diff-table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Preset</th>
+                    <th>Mode</th>
+                    <th class="num-col">Runs</th>
+                    <th class="num-col">Verified</th>
+                    <th class="num-col">Avg time</th>
+                  </tr>
+                </thead>
+                <tbody id="bench-faults-body">
+                  <tr><td colspan="5" class="st-muted">No benchmark data yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="surface-card">
+          <div class="panel-pad">
+            <h3 class="panel-heading">Recent session executions</h3>
+            <div class="mini-diff-table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Invoice</th>
+                    <th>Vendor</th>
+                    <th class="num-col">Amount</th>
+                    <th>Action</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="session-runs-body">
+                  <tr><td colspan="5" class="st-muted">No executions in this session yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer-bar">
+    <span>Local sandbox environment with simulated vendor APIs and virtual currency.</span>
+    <div class="footer-meta">
+      <span>Engine: <strong id="footer-provider" class="mono">—</strong></span>
+      <span id="footer-clock" class="mono num">--:--:-- UTC</span>
+    </div>
+  </footer>
+
+  <!-- HIGH-RISK APPROVAL MODAL -->
+  <div id="high-risk-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <h3 id="modal-title" class="modal-title">Confirm High-Risk Remediation</h3>
+      <p id="modal-description" class="modal-body-text">
+        This action modifies a live financial or security boundary. Review the isolated replay parameters before applying.
+      </p>
+      <pre id="modal-params" class="params-line"></pre>
+      <div class="modal-actions">
+        <button id="btn-modal-cancel" class="btn-secondary" type="button">Cancel</button>
+        <button id="btn-modal-confirm" class="btn-approve-high" type="button">Confirm &amp; Apply to Live Runtime</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/stage3d.js"></script>
+  <script>
+    (() => {
+      const DEFAULT_OPERATIONS = [
+        'authenticate',
+        'fetch_invoice',
+        'settle_payment',
+        'write_memo',
+        'read_memo',
+        'archive_invoice',
+      ];
+      const STAGE_ORDER = ['detect', 'analyze', 'plan', 'verify', 'apply'];
+
+      let stage3d = null;
+      let latestState = null;
+      let activeView = 'control';
+      let activeDeck = 'invoice';
+      let pendingHighRiskCaseId = null;
+      let dismissedBannerKey = null;
+      let lastRenderedWorkbenchKey = '';
+      let lastRenderedPresetsCount = -1;
+      let isBusyAction = false;
+
+      const $ = (id) => document.getElementById(id);
+
+      function esc(val) {
+        return String(val ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function fmtMoney(val) {
+        if (val === null || val === undefined || Number.isNaN(Number(val))) return '—';
+        return '$' + Number(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function fmtTime(iso) {
+        if (!iso) return '';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return '';
+        return d.toISOString().slice(11, 19);
+      }
+
+      function mount3DStage() {
+        const host = $('stage-canvas-host');
+        if (!host || !window.VergeStage3D) return;
+        try {
+          stage3d = window.VergeStage3D.mount(host);
+        } catch (err) {
+          console.error('Verge 3D stage init failed:', err);
+        }
+      }
+
+      // View Tabs
+      function switchView(view) {
+        activeView = view;
+        document.body.classList.toggle('mode-control', view === 'control');
+        $('view-control').classList.toggle('hidden', view !== 'control');
+        $('view-benchmarks').classList.toggle('active', view === 'benchmarks');
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+          const isAct = btn.dataset.view === view;
+          btn.classList.toggle('active', isAct);
+          btn.setAttribute('aria-selected', String(isAct));
+        });
+      }
+
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        btn.addEventListener('click', () => switchView(btn.dataset.view));
+      });
+
+      // Left Deck Tabs
+      function switchDeck(deck) {
+        activeDeck = deck;
+        $('deck-invoice').style.display = deck === 'invoice' ? 'flex' : 'none';
+        $('deck-presets').style.display = deck === 'presets' ? 'flex' : 'none';
+        $('deck-activity').style.display = deck === 'activity' ? 'flex' : 'none';
+        document.querySelectorAll('.deck-tab').forEach((btn) => {
+          const isAct = btn.dataset.deck === deck;
+          btn.classList.toggle('active', isAct);
+          btn.setAttribute('aria-selected', String(isAct));
+        });
+      }
+
+      document.querySelectorAll('.deck-tab').forEach((btn) => {
+        btn.addEventListener('click', () => switchDeck(btn.dataset.deck));
+      });
+
+      // Camera Preset Buttons
+      document.querySelectorAll('.cam-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.cam-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          if (stage3d) stage3d.setCameraPreset(btn.dataset.cam);
+        });
+      });
+
+      // Guided Captions Toggle & Ribbon Dismiss
+      $('toggle-captions').addEventListener('change', () => {
+        if (latestState) renderRibbon(latestState);
+      });
+
+      $('ribbon-dismiss').addEventListener('click', () => {
+        if (latestState?.recovery_banner?.timestamp) {
+          dismissedBannerKey = latestState.recovery_banner.timestamp;
+        }
+        if (latestState) renderRibbon(latestState);
+      });
+
+      // =================================================================
+      // INVOICE FILE UPLOAD & EXTRACTION
+      // =================================================================
+      const dropzone = $('upload-dropzone');
+      const fileInput = $('invoice-file-input');
+      const uploadFeedback = $('upload-feedback');
+      const uploadFeedbackText = $('upload-feedback-text');
+      const sourceTag = $('source-tag');
+
+      function clearExtractedHighlights() {
+        ['inp-invoice-id', 'inp-vendor', 'inp-amount', 'inp-spend-cap'].forEach((id) => {
+          $(id).classList.remove('extracted-highlight');
+        });
+      }
+
+      function showUploadFeedback(msg, tone) {
+        uploadFeedbackText.textContent = msg;
+        uploadFeedback.className = 'upload-feedback visible' + (tone ? ' ' + tone : '');
+      }
+
+      function clearUploadState(clearInputs) {
+        fileInput.value = '';
+        uploadFeedback.className = 'upload-feedback';
+        uploadFeedbackText.textContent = '';
+        clearExtractedHighlights();
+        sourceTag.textContent = 'Awaiting input';
+        if (clearInputs) {
+          $('inp-invoice-id').value = '';
+          $('inp-vendor').value = '';
+          $('inp-amount').value = '';
+          $('inp-spend-cap').value = '';
+          $('inp-ttl').value = '';
+          $('inp-revoked-scope').value = '';
+          $('inp-req-field').value = '';
+          $('inp-selector').value = '';
+          $('inp-latency').value = '';
+          $('inp-timeout').value = '';
+        }
+      }
+
+      $('btn-clear-upload').addEventListener('click', () => clearUploadState(true));
+
+      ['dragenter', 'dragover'].forEach((evName) => {
+        dropzone.addEventListener(evName, (e) => {
+          e.preventDefault();
+          dropzone.classList.add('drag-over');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach((evName) => {
+        dropzone.addEventListener(evName, (e) => {
+          e.preventDefault();
+          dropzone.classList.remove('drag-over');
+        });
+      });
+
+      dropzone.addEventListener('drop', (e) => {
+        const files = e.dataTransfer?.files;
+        if (files && files.length > 0) {
+          handleInvoiceFile(files[0]);
+        }
+      });
+
+      fileInput.addEventListener('change', () => {
+        if (fileInput.files && fileInput.files.length > 0) {
+          handleInvoiceFile(fileInput.files[0]);
+        }
+      });
+
+      function handleInvoiceFile(file) {
+        showFormError('');
+        showUploadFeedback(`Reading ${file.name}...`, '');
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            const dataUrl = String(reader.result || '');
+            const resp = await fetch('/api/invoices/extract', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                filename: file.name,
+                mime_type: file.type || 'application/octet-stream',
+                content_base64: dataUrl,
+              }),
+            });
+            const data = await resp.json();
+            if (!resp.ok) {
+              throw new Error(data.detail || 'Invoice extraction failed');
+            }
+            const ext = data.extracted || {};
+            clearExtractedHighlights();
+
+            // Populate ONLY genuinely extracted fields; clear untouched invoice fields so no stale values persist
+            $('inp-invoice-id').value = ext.invoice_id ?? '';
+            $('inp-vendor').value = ext.vendor ?? '';
+            $('inp-amount').value = ext.amount !== undefined && ext.amount !== null ? String(ext.amount) : '';
+            if (ext.spend_cap !== undefined && ext.spend_cap !== null) {
+              $('inp-spend-cap').value = String(ext.spend_cap);
+              $('inp-spend-cap').classList.add('extracted-highlight');
+            }
+
+            if (ext.invoice_id) $('inp-invoice-id').classList.add('extracted-highlight');
+            if (ext.vendor) $('inp-vendor').classList.add('extracted-highlight');
+            if (ext.amount !== undefined && ext.amount !== null) $('inp-amount').classList.add('extracted-highlight');
+
+            const found = data.fields_found || [];
+            sourceTag.textContent = found.length > 0 ? `Extracted (${file.name})` : `Uploaded (${file.name})`;
+            showUploadFeedback(data.message || `Processed ${file.name}.`, found.length > 0 ? '' : 'warn');
+          } catch (err) {
+            showUploadFeedback(err.message || 'Could not extract invoice file.', 'err');
+          }
+        };
+        reader.onerror = () => {
+          showUploadFeedback('Failed to read the selected file.', 'err');
+        };
+        reader.readAsDataURL(file);
+      }
+
+      // Remove green highlight once user edits a field manually
+      ['inp-invoice-id', 'inp-vendor', 'inp-amount', 'inp-spend-cap'].forEach((id) => {
+        $(id).addEventListener('input', () => {
+          $(id).classList.remove('extracted-highlight');
+          if (sourceTag.textContent === 'Awaiting input') {
+            sourceTag.textContent = 'Manual entry';
+          }
+        });
+      });
+
+      function showFormError(msg) {
+        const el = $('custom-form-error');
+        el.textContent = msg || '';
+        el.classList.toggle('visible', Boolean(msg));
+      }
+
+      // =================================================================
+      // CUSTOM WORKFLOW EXECUTION
+      // =================================================================
+      $('custom-workflow-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        showFormError('');
+
+        const invoiceId = $('inp-invoice-id').value.trim();
+        const vendor = $('inp-vendor').value.trim();
+        const amountRaw = $('inp-amount').value.trim();
+        const capRaw = $('inp-spend-cap').value.trim();
+
+        if (!invoiceId) {
+          showFormError('Upload an invoice or enter an Invoice ID to execute.');
+          $('inp-invoice-id').focus();
+          return;
+        }
+        if (!vendor) {
+          showFormError('Enter a Vendor name or upload an invoice containing one.');
+          $('inp-vendor').focus();
+          return;
+        }
+        const amount = Number(amountRaw);
+        if (!amountRaw || !Number.isFinite(amount) || amount <= 0) {
+          showFormError('Enter a valid invoice Amount greater than 0.');
+          $('inp-amount').focus();
+          return;
+        }
+        const spendCap = Number(capRaw);
+        if (!capRaw || !Number.isFinite(spendCap) || spendCap <= 0) {
+          showFormError('Enter a valid Spend cap greater than 0.');
+          $('inp-spend-cap').focus();
+          return;
+        }
+
+        const ttlRaw = $('inp-ttl').value.trim();
+        const latencyRaw = $('inp-latency').value.trim();
+        const timeoutRaw = $('inp-timeout').value.trim();
+        const reqField = $('inp-req-field').value.trim() || 'invoice_id';
+        const selector = $('inp-selector').value.trim() || '#btn-archive-submit';
+        const revokedScope = $('inp-revoked-scope').value || null;
+        const provider = $('inp-provider').value || 'auto';
+
+        const payload = {
+          invoice_id: invoiceId,
+          vendor,
+          amount,
+          spend_cap: spendCap,
+          credential_ttl: ttlRaw !== '' ? Number(ttlRaw) : 300,
+          revoked_scope: revokedScope,
+          required_invoice_field: reqField,
+          portal_submit_selector: selector,
+          service_latency_ms: latencyRaw !== '' ? Number(latencyRaw) : 28,
+          router_timeout_ms: timeoutRaw !== '' ? Number(timeoutRaw) : 800,
+          provider: provider === 'auto' ? null : provider,
+        };
+
+        try {
+          isBusyAction = true;
+          $('btn-run-custom').disabled = true;
+          const resp = await fetch('/api/run-custom', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const data = await resp.json();
+          if (!resp.ok) {
+            throw new Error(data.detail || 'Could not start workflow run.');
+          }
+          await pollState();
+        } catch (err) {
+          showFormError(err.message || 'Execution request failed.');
+        } finally {
+          isBusyAction = false;
+          $('btn-run-custom').disabled = false;
+        }
+      });
+
+      // Reset Button
+      $('btn-reset-all').addEventListener('click', async () => {
+        showFormError('');
+        clearUploadState(true);
+        dismissedBannerKey = null;
+        try {
+          await fetch('/api/reset', { method: 'POST' });
+          await pollState();
+        } catch (err) {
+          console.error('Reset failed:', err);
+        }
+      });
+
+      // Walkthrough Button
+      $('btn-walkthrough').addEventListener('click', async () => {
+        const running = Boolean(latestState?.tour?.running);
+        try {
+          await fetch(running ? '/api/tour/stop' : '/api/tour/start', { method: 'POST' });
+          await pollState();
+        } catch (err) {
+          console.error('Walkthrough toggle failed:', err);
+        }
+      });
+
+      // Benchmarks Runner
+      $('btn-run-benchmarks').addEventListener('click', async () => {
+        const runs = Number($('bench-runs-per-fault').value || 3);
+        const provider = $('bench-provider').value || 'auto';
+        try {
+          $('btn-run-benchmarks').disabled = true;
+          const resp = await fetch('/api/benchmarks/run', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              runs_per_fault: runs,
+              provider: provider === 'auto' ? null : provider,
+            }),
+          });
+          const data = await resp.json();
+          if (!resp.ok) throw new Error(data.detail || 'Benchmark failed');
+          await pollState();
+        } catch (err) {
+          $('bench-status-text').textContent = err.message || 'Benchmark request failed';
+          $('bench-status-text').className = 'bench-status-text err';
+        } finally {
+          $('btn-run-benchmarks').disabled = false;
+        }
+      });
+
+      // High-Risk Approval Modal
+      function openHighRiskModal(caseObj) {
+        pendingHighRiskCaseId = caseObj.id;
+        const rem = caseObj.remediation || {};
+        $('modal-title').textContent = `Confirm High-Risk Action: ${rem.action_type || 'remediation'}`;
+        $('modal-description').textContent =
+          rem.rationale ||
+          'This remediation modifies a live spending cap or permission scope. Confirm to apply it and re-run the workflow.';
+        $('modal-params').textContent = JSON.stringify(rem.params || {}, null, 2);
+        $('high-risk-modal').classList.add('open');
+      }
+
+      function closeHighRiskModal() {
+        pendingHighRiskCaseId = null;
+        $('high-risk-modal').classList.remove('open');
+      }
+
+      $('btn-modal-cancel').addEventListener('click', closeHighRiskModal);
+      $('high-risk-modal').addEventListener('click', (e) => {
+        if (e.target === $('high-risk-modal')) closeHighRiskModal();
+      });
+
+      $('btn-modal-confirm').addEventListener('click', async () => {
+        if (!pendingHighRiskCaseId) return;
+        const id = pendingHighRiskCaseId;
+        closeHighRiskModal();
+        await approveCase(id);
+      });
+
+      async function approveCase(caseId) {
+        try {
+          const resp = await fetch(`/api/cases/${encodeURIComponent(caseId)}/approve`, { method: 'POST' });
+          if (!resp.ok) {
+            const err = await resp.json().catch(() => ({}));
+            throw new Error(err.detail || 'Approval failed');
+          }
+          await pollState();
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      async function rejectCase(caseId) {
+        try {
+          await fetch(`/api/cases/${encodeURIComponent(caseId)}/reject`, { method: 'POST' });
+          await pollState();
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      async function triggerPreset(faultId) {
+        try {
+          await fetch(`/api/faults/${encodeURIComponent(faultId)}`, { method: 'POST' });
+          await pollState();
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      // =================================================================
+      // RENDERING
+      // =================================================================
+      function renderTopbar(state) {
+        const h = state.health || 'nominal';
+        const readout = $('health-readout');
+        readout.className = 'health-readout ' + h;
+        $('health-text').textContent =
+          h === 'fault_active' ? 'Fault active' : h === 'recovering' ? 'Recovering' : 'Nominal';
+
+        const tourRunning = Boolean(state.tour?.running);
+        $('btn-walkthrough').textContent = tourRunning ? 'Stop walkthrough' : 'Run walkthrough';
+
+        if (tourRunning && state.tour?.ui_hint_tab && state.tour.ui_hint_tab !== activeView) {
+          switchView(state.tour.ui_hint_tab);
+        }
+
+        $('footer-provider').textContent = state.llm_provider || 'rules';
+        $('footer-clock').textContent = `${fmtTime(state.server_time) || '--:--:--'} UTC`;
+      }
+
+      function renderRibbon(state) {
+        const ribbon = $('notification-ribbon');
+        const lead = $('ribbon-lead');
+        const text = $('ribbon-text');
+        const dismiss = $('ribbon-dismiss');
+
+        const banner = state.recovery_banner;
+        const showBanner = banner && banner.timestamp !== dismissedBannerKey;
+        const captionsOn = $('toggle-captions').checked || Boolean(state.tour?.running);
+
+        if (showBanner) {
+          ribbon.className = 'notification-ribbon visible banner-mode';
+          lead.textContent = banner.message || 'Recovered';
+          text.textContent = banner.detail || '';
+          dismiss.style.display = 'inline-block';
+        } else if (captionsOn && state.live_caption) {
+          ribbon.className = 'notification-ribbon visible';
+          lead.textContent = state.tour?.running ? (state.tour.step_label || 'Walkthrough') : 'Guided caption';
+          text.textContent = state.live_caption;
+          dismiss.style.display = 'none';
+        } else {
+          ribbon.className = 'notification-ribbon';
+        }
+      }
+
+      function renderStageHud(state) {
+        const run = state.live_run || {};
+        const titleEl = $('stage-invoice-title');
+        const subEl = $('stage-invoice-sub');
+
+        if (run.invoice_id) {
+          const amtPart = run.amount !== null && run.amount !== undefined ? ` · ${fmtMoney(run.amount)}` : '';
+          titleEl.textContent = `${run.invoice_id}${amtPart}`;
+          const vendorPart = run.vendor ? `${run.vendor} · ` : '';
+          const statusPart =
+            run.status === 'running'
+              ? 'Executing workflow...'
+              : run.status === 'ok'
+                ? `Completed 6/6 ops (${run.total_latency_ms || 0} ms)`
+                : run.status === 'error'
+                  ? `Fault: ${run.error_code || 'error'}`
+                  : 'Ready';
+          subEl.textContent = `${vendorPart}${statusPart}`;
+        } else {
+          titleEl.textContent = 'No invoice loaded';
+          subEl.textContent = 'Upload an invoice or enter details below';
+        }
+
+        const snap = state.runtime_snapshot || {};
+        if (snap.configured) {
+          const acct = snap.account || {};
+          $('rt-cap').textContent = fmtMoney(acct.spend_cap);
+          $('rt-scopes').textContent = `${(snap.allowed_scopes || []).length}/6`;
+          $('rt-timeout').textContent = `${snap.timeout_ms ?? 800}ms`;
+          const sel = (snap.selector_map || {}).archive_submit || '#btn-archive-submit';
+          $('rt-selector').textContent = sel.length > 22 ? sel.slice(0, 21) + '…' : sel;
+        } else {
+          $('rt-cap').textContent = '—';
+          $('rt-scopes').textContent = '—';
+          $('rt-timeout').textContent = '—';
+          $('rt-selector').textContent = '—';
+        }
+      }
+
+      function renderStagePipeline(activeCase) {
+        const nodes = document.querySelectorAll('#stage-strip .stage-node');
+        const activeStage = activeCase?.active_stage || null;
+        const status = activeCase?.status || null;
+        const activeIdx =
+          activeStage === 'done' ? STAGE_ORDER.length : activeStage ? STAGE_ORDER.indexOf(activeStage) : -1;
+
+        nodes.forEach((node) => {
+          const st = node.dataset.stage;
+          const idx = STAGE_ORDER.indexOf(st);
+          node.classList.remove('completed', 'active', 'escalated');
+          if (!activeCase) return;
+          if (status === 'applied' || (activeIdx >= 0 && idx < activeIdx)) {
+            node.classList.add('completed');
+          } else if (idx === activeIdx) {
+            node.classList.add(status === 'escalated' ? 'escalated' : 'active');
+          }
+        });
+      }
+
+      function renderWorkbench(state) {
+        const run = state.live_run || {};
+        const activeCase = state.active_case || null;
+
+        renderStagePipeline(activeCase);
+
+        const noteEl = $('wb-status-note');
+        if (activeCase) {
+          const elapsed = activeCase.live_elapsed_seconds !== undefined ? `${Number(activeCase.live_elapsed_seconds).toFixed(1)}s` : '';
+          noteEl.textContent = `${activeCase.id} · ${activeCase.status.replace(/_/g, ' ')}${elapsed ? ' · ' + elapsed : ''}`;
+        } else if (run.status === 'running') {
+          noteEl.textContent = `Running ${run.invoice_id || ''}...`;
+        } else if (run.status === 'ok') {
+          noteEl.textContent = `${run.invoice_id} · 6/6 ok · ${run.total_latency_ms || 0}ms`;
+        } else {
+          noteEl.textContent = 'Awaiting invoice';
+        }
+
+        // Only rebuild workbench HTML when data meaningfully changed (prevents button click jitter)
+        const key = JSON.stringify({
+          runStatus: run.status,
+          runId: run.run_id,
+          inv: run.invoice_id,
+          steps: (run.steps || []).map((s) => [s.step_index, s.ok, s.latency_ms, s.error_code]),
+          caseId: activeCase?.id,
+          caseStatus: activeCase?.status,
+          caseStage: activeCase?.active_stage,
+          diag: activeCase?.diagnosis?.category,
+          rem: activeCase?.remediation?.action_type,
+          proof: activeCase?.replay_proof?.passed,
+        });
+        if (key === lastRenderedWorkbenchKey) return;
+        lastRenderedWorkbenchKey = key;
+
+        const body = $('workbench-body');
+        const showActiveCase =
+          activeCase &&
+          (activeCase.status !== 'applied' ||
+            (run.status === 'error' && activeCase.failed_run_id === run.run_id));
+
+        if (!showActiveCase) {
+          const stepsByIdx = new Map();
+          (run.steps || []).forEach((s) => stepsByIdx.set(s.step_index, s));
+          const isIdle = !run.invoice_id && (run.steps || []).length === 0;
+
+          const calloutHtml = isIdle
+            ? `<div class="idle-callout">
+                 <span><strong>Standby.</strong> Upload an invoice or enter invoice details in <strong>Invoice &amp; Run</strong> on the right, then click <strong>Run &amp; Evaluate</strong>.</span>
+                 <span class="mono" style="font-size:11px;color:var(--ink-muted);">6 governed workflow operations</span>
+               </div>`
+            : run.status === 'ok'
+              ? `<div class="idle-callout" style="background:var(--green-soft);border-color:var(--green-border);color:#14532d;">
+                   <span><strong>${esc(run.invoice_id)}</strong> (${esc(run.vendor)} · ${fmtMoney(run.amount)}) settled &amp; archived cleanly across all 6 steps.</span>
+                   <span class="mono" style="font-size:11px;">${esc(run.total_latency_ms || 0)} ms</span>
+                 </div>`
+              : `<div class="idle-callout">
+                   <span>Executing <strong>${esc(run.invoice_id || 'workflow')}</strong> across governed Verge operations...</span>
+                   <span class="mono" style="font-size:11px;">${(run.steps || []).length}/6</span>
+                 </div>`;
+
+          const tilesHtml = DEFAULT_OPERATIONS.map((op, i) => {
+            const rec = stepsByIdx.get(i + 1);
+            const cls = !rec ? '' : rec.ok ? 'ok' : 'err';
+            const statusText = !rec ? 'ready' : rec.ok ? `${rec.latency_ms ?? 0}ms` : (rec.error_code || 'error');
+            const statusCls = !rec ? 'st-muted' : rec.ok ? 'st-ok' : 'st-err';
+            const detail = !rec
+              ? 'Waiting for run'
+              : rec.ok
+                ? 'Verified operation'
+                : (rec.error_message || rec.error_code || 'Operation failed');
+            return `
+              <div class="step-tile ${cls}">
+                <div class="step-tile-top">
+                  <span class="step-idx">0${i + 1}</span>
+                  <span class="${statusCls}">${esc(statusText)}</span>
+                </div>
+                <div class="step-op">${esc(op)}</div>
+                <div class="step-detail" title="${esc(detail)}">${esc(detail)}</div>
+              </div>
+            `;
+          }).join('');
+
+          body.innerHTML = `${calloutHtml}<div class="steps-grid">${tilesHtml}</div>`;
+          return;
+        }
+
+        // ACTIVE RECOVERY CASE: Side-by-side compact layout
+        const diag = activeCase.diagnosis || null;
+        const rem = activeCase.remediation || null;
+        const proof = activeCase.replay_proof || null;
+        const diffRows = activeCase.trace_diff || [];
+        const confPct = diag ? Math.round((diag.confidence || 0) * 100) : 0;
+
+        const diffHtml = diffRows.length
+          ? `<div class="mini-diff-table-wrap">
+               <table class="data-table">
+                 <thead>
+                   <tr>
+                     <th>#</th>
+                     <th>Operation</th>
+                     <th>Observed</th>
+                     <th>Status</th>
+                   </tr>
+                 </thead>
+                 <tbody>
+                   ${diffRows
+                     .map((r) => {
+                       const st = r.status || 'same';
+                       const rowCls =
+                         st === 'failed'
+                           ? 'row-failed'
+                           : st === 'changed'
+                             ? 'row-changed'
+                             : st === 'not_reached'
+                               ? 'row-missing'
+                               : '';
+                       const observed =
+                         st === 'failed'
+                           ? (r.error_message || r.error_code || 'error')
+                           : st === 'not_reached'
+                             ? 'Halted before step'
+                             : r.failed_latency_ms !== null && r.failed_latency_ms !== undefined
+                               ? `${Number(r.failed_latency_ms).toFixed(1)} ms`
+                               : 'Completed';
+                       const obsShort = observed.length > 44 ? observed.slice(0, 43) + '…' : observed;
+                       const stLabel =
+                         st === 'failed'
+                           ? `<span class="st-err">${esc(r.error_code || 'error')}</span>`
+                           : st === 'not_reached'
+                             ? `<span class="st-muted">skipped</span>`
+                             : `<span class="st-ok">ok</span>`;
+                       return `
+                         <tr class="${rowCls}">
+                           <td class="mono num">0${esc(r.step_index)}</td>
+                           <td class="mono">${esc(r.operation)}</td>
+                           <td title="${esc(observed)}">${esc(obsShort)}</td>
+                           <td>${stLabel}</td>
+                         </tr>
+                       `;
+                     })
+                     .join('')}
+                 </tbody>
+               </table>
+             </div>`
+          : '';
+
+        const proofEvents = proof?.events || [];
+        const proofTotalMs = proofEvents.length
+          ? proofEvents.reduce((acc, ev) => acc + Number(ev.latency_ms || 0), 0).toFixed(1)
+          : null;
+        const proofOkCount = proofEvents.length
+          ? proofEvents.filter((ev) => ev.outcome === 'ok').length
+          : 6;
+
+        const proofHtml = proof
+          ? proof.passed
+            ? `<div class="proof-strip">
+                 <strong>Isolated replay PASSED (${esc(proofOkCount)}/${esc(proofEvents.length || 6)} steps)</strong>
+                 <span class="mono">${proofTotalMs !== null ? esc(proofTotalMs) + ' ms · ' : ''}live untouched</span>
+               </div>`
+            : `<div class="proof-strip failed">
+                 <strong>Isolated replay did not pass</strong>
+                 <span>${esc((proof.assertion_errors || [])[0] || proof.summary || 'Escalated for manual review')}</span>
+               </div>`
+          : `<div class="proof-strip failed">
+               <strong>Verifying remediation in isolated clone...</strong>
+               <span class="mono">Stage ${esc(activeCase.active_stage || 'detect')}</span>
+             </div>`;
+
+        let actionBarHtml = '';
+        if (activeCase.status === 'awaiting_approval' && rem) {
+          const isHigh = rem.risk === 'high';
+          actionBarHtml = `
+            <div class="action-bar">
+              <button id="btn-approve-case" class="${isHigh ? 'btn-approve-high' : 'btn-approve'}" type="button">
+                ${isHigh ? 'Review & Approve (High Risk)' : 'Approve & Apply'}
+              </button>
+              <button id="btn-reject-case" class="btn-danger-ghost" type="button">Reject</button>
+            </div>
+          `;
+        } else if (activeCase.status === 'applied') {
+          actionBarHtml = `<div class="applied-note">Applied to live runtime and verified cleanly.</div>`;
+        } else if (activeCase.status === 'rejected') {
+          actionBarHtml = `<div class="st-muted" style="font-size:12px;">Rejected by operator. Live runtime left unchanged.</div>`;
+        } else if (activeCase.status === 'escalated') {
+          actionBarHtml = `<div class="st-err" style="font-size:12px;">Escalated — manual intervention required.</div>`;
+        }
+
+        body.innerHTML = `
+          <div class="case-split">
+            <div class="case-col">
+              <div class="diag-meta-row">
+                <div>
+                  <span class="cat-code">${esc(diag?.category || 'analyzing')}</span>
+                  ${activeCase.blind_validation ? '<span class="blind-note"> · Blind zero-shot</span>' : ''}
+                </div>
+                <span class="mono" style="font-size:11px;">${esc(activeCase.fault_name || activeCase.fault_id || '')}</span>
+              </div>
+              <p class="root-cause-text">${esc(diag?.root_cause || 'Diffing failed execution trace against operational constraints...')}</p>
+              ${
+                diag
+                  ? `<div class="conf-row">
+                       <span>Confidence <strong class="num">${confPct}%</strong></span>
+                       <div class="conf-track"><div class="conf-fill" style="width:${confPct}%"></div></div>
+                     </div>`
+                  : ''
+              }
+              ${diffHtml}
+            </div>
+
+            <div class="case-col">
+              <div class="remediation-card">
+                <div class="remediation-head">
+                  <span class="remediation-name">${esc(rem?.action_type || 'Planning remediation...')}</span>
+                  ${
+                    rem
+                      ? `<span class="risk-label ${rem.risk === 'high' ? 'high' : 'low'}">${
+                          rem.risk === 'high' ? 'High risk · approval gate' : 'Low risk · reversible'
+                        }</span>`
+                      : ''
+                  }
+                </div>
+                ${rem ? `<pre class="params-line">${esc(JSON.stringify(rem.params || {}, null, 2))}</pre>` : ''}
+                ${proofHtml}
+                ${actionBarHtml}
+              </div>
+            </div>
+          </div>
+        `;
+
+        const approveBtn = $('btn-approve-case');
+        if (approveBtn) {
+          approveBtn.addEventListener('click', () => {
+            if (rem?.risk === 'high') {
+              openHighRiskModal(activeCase);
+            } else {
+              approveCase(activeCase.id);
+            }
+          });
+        }
+        const rejectBtn = $('btn-reject-case');
+        if (rejectBtn) {
+          rejectBtn.addEventListener('click', () => rejectCase(activeCase.id));
+        }
+      }
+
+      function renderPresets(state) {
+        const presets = state.fault_presets || [];
+        if (presets.length === lastRenderedPresetsCount) return;
+        lastRenderedPresetsCount = presets.length;
+
+        const grid = $('preset-grid');
+        grid.innerHTML = presets
+          .map((p) => {
+            const metaCls = p.blind_validation ? 'blind' : p.risk === 'high' ? 'high' : '';
+            const metaTxt = p.blind_validation ? 'Blind test' : p.risk === 'high' ? 'High risk' : 'Low risk';
+            return `
+              <button class="preset-btn" type="button" data-fault="${esc(p.fault_id)}">
+                <div class="preset-main">
+                  <span class="preset-title"><span class="mono">${esc(p.fault_id)}</span> · ${esc(p.name)}</span>
+                  <span class="preset-desc">${esc(p.description)}</span>
+                </div>
+                <span class="preset-meta ${metaCls}">${esc(metaTxt)}</span>
+              </button>
+            `;
+          })
+          .join('');
+
+        grid.querySelectorAll('.preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => triggerPreset(btn.dataset.fault));
+        });
+      }
+
+      function renderActivity(state) {
+        const items = state.activity_log || [];
+        $('activity-count').textContent = `(${items.length})`;
+        const list = $('activity-list');
+        if (!items.length) {
+          list.innerHTML =
+            '<div class="activity-item"><div class="activity-detail">No activity recorded yet. Upload an invoice or run a workflow to begin.</div></div>';
+          return;
+        }
+        list.innerHTML = items
+          .slice(0, 25)
+          .map(
+            (ev) => `
+              <div class="activity-item">
+                <div class="activity-top">
+                  <span class="activity-event">${esc(ev.event)}</span>
+                  <span class="activity-time mono">${esc(fmtTime(ev.timestamp))}</span>
+                </div>
+                <div class="activity-detail">${esc(ev.detail)}</div>
+              </div>
+            `,
+          )
+          .join('');
+      }
+
+      function renderBenchmarks(state) {
+        const status = state.benchmark_status || {};
+        const statusEl = $('bench-status-text');
+        statusEl.textContent = status.message || 'Ready to run live benchmarks';
+        statusEl.className = 'bench-status-text' + (status.last_error ? ' err' : status.running ? '' : ' ok');
+        $('btn-run-benchmarks').disabled = Boolean(status.running);
+
+        const bm = state.benchmarks || {};
+        const sum = bm.summary || {};
+        const core = bm.core_summary || {};
+        const blind = bm.blind_summary || {};
+
+        $('kpi-recovery').textContent = sum.recovery_rate_pct !== undefined ? `${Number(sum.recovery_rate_pct).toFixed(1)}%` : '—';
+        $('kpi-recovery-sub').textContent = sum.total_runs ? `${sum.total_runs} evaluated runs` : 'No benchmark report yet';
+        $('kpi-ttv').textContent =
+          sum.avg_time_to_verified_seconds !== undefined ? `${Number(sum.avg_time_to_verified_seconds).toFixed(2)}s` : '—';
+        $('kpi-core').textContent = core.recovery_rate_pct !== undefined ? `${Number(core.recovery_rate_pct).toFixed(1)}%` : '—';
+        $('kpi-blind').textContent = blind.recovery_rate_pct !== undefined ? `${Number(blind.recovery_rate_pct).toFixed(1)}%` : '—';
+
+        const faults = bm.faults || [];
+        const fBody = $('bench-faults-body');
+        if (faults.length) {
+          fBody.innerHTML = faults
+            .map(
+              (f) => `
+                <tr>
+                  <td><strong class="mono">${esc(f.fault_id)}</strong> ${esc(f.fault_name || f.name || '')}</td>
+                  <td>${f.blind_validation ? '<span class="blind-note">Blind</span>' : 'Core'}</td>
+                  <td class="num-col mono num">${esc(f.runs)}</td>
+                  <td class="num-col mono num st-ok">${Number(f.recovery_rate_pct || 0).toFixed(0)}%</td>
+                  <td class="num-col mono num">${Number(f.avg_time_to_verified_seconds || 0).toFixed(2)}s</td>
+                </tr>
+              `,
+            )
+            .join('');
+        }
+
+        const sRuns = state.session_runs || [];
+        const sBody = $('session-runs-body');
+        if (sRuns.length) {
+          sBody.innerHTML = sRuns
+            .map(
+              (r) => `
+                <tr>
+                  <td class="mono">${esc(r.invoice_id)}</td>
+                  <td>${esc(r.vendor)}</td>
+                  <td class="num-col mono num">${fmtMoney(r.amount)}</td>
+                  <td class="mono">${esc(r.action_type || 'none')}</td>
+                  <td><span class="${r.live_recovered || r.status === 'ok' ? 'st-ok' : 'st-err'}">${esc(r.status)}</span></td>
+                </tr>
+              `,
+            )
+            .join('');
+        } else {
+          sBody.innerHTML = '<tr><td colspan="5" class="st-muted">No executions in this session yet.</td></tr>';
+        }
+      }
+
+      function applyState(state) {
+        latestState = state;
+        renderTopbar(state);
+        renderRibbon(state);
+        renderStageHud(state);
+        renderWorkbench(state);
+        renderPresets(state);
+        renderActivity(state);
+        renderBenchmarks(state);
+        if (stage3d) {
+          stage3d.updateState(state);
+        }
+      }
+
+      async function pollState() {
+        try {
+          const resp = await fetch('/api/state', { cache: 'no-store' });
+          if (!resp.ok) return;
+          const data = await resp.json();
+          applyState(data);
+        } catch {
+          // Keep polling quietly
+        }
+      }
+
+      // Initialize
+      mount3DStage();
+      pollState();
+      setInterval(() => {
+        if (!isBusyAction) pollState();
+      }, 900);
+    })();
+  </script>
+</body>
+</html>

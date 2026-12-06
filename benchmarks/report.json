@@ -1,0 +1,215 @@
+{
+  "available": true,
+  "generated_at": "2026-12-06T08:42:40.659703+00:00",
+  "provider": "rules",
+  "runs_per_fault": 1,
+  "summary": {
+    "total_runs": 6,
+    "diagnosis_correct": 6,
+    "diagnosis_accuracy_pct": 100.0,
+    "verified_remediations": 6,
+    "recovery_rate_pct": 100.0,
+    "live_recovered": 6,
+    "avg_time_to_verified_seconds": 0.0891
+  },
+  "core_summary": {
+    "total_runs": 4,
+    "diagnosis_correct": 4,
+    "diagnosis_accuracy_pct": 100.0,
+    "verified_remediations": 4,
+    "recovery_rate_pct": 100.0,
+    "live_recovered": 4,
+    "avg_time_to_verified_seconds": 0.0815
+  },
+  "blind_summary": {
+    "total_runs": 2,
+    "diagnosis_correct": 2,
+    "diagnosis_accuracy_pct": 100.0,
+    "verified_remediations": 2,
+    "recovery_rate_pct": 100.0,
+    "live_recovered": 2,
+    "avg_time_to_verified_seconds": 0.1043
+  },
+  "faults": [
+    {
+      "fault_id": "F1",
+      "name": "Expired Credential",
+      "blind_validation": false,
+      "risk": "low",
+      "expected_category": "credential_expired",
+      "expected_action_type": "rotate_credential",
+      "runs": 1,
+      "diagnosis_correct": 1,
+      "diagnosis_accuracy_pct": 100.0,
+      "verified_remediations": 1,
+      "recovery_rate_pct": 100.0,
+      "live_recovered": 1,
+      "avg_time_to_verified_seconds": 0.0821,
+      "run_details": [
+        {
+          "fault_id": "F1",
+          "blind_validation": false,
+          "run_index": 1,
+          "expected_category": "credential_expired",
+          "diagnosed_category": "credential_expired",
+          "diagnosis_correct": true,
+          "expected_action": "rotate_credential",
+          "proposed_action": "rotate_credential",
+          "isolated_verified": true,
+          "live_recovered": true,
+          "time_to_verified_seconds": 0.0821
+        }
+      ]
+    },
+    {
+      "fault_id": "F2",
+      "name": "Missing Permission",
+      "blind_validation": false,
+      "risk": "low",
+      "expected_category": "permission_denied",
+      "expected_action_type": "grant_permission",
+      "runs": 1,
+      "diagnosis_correct": 1,
+      "diagnosis_accuracy_pct": 100.0,
+      "verified_remediations": 1,
+      "recovery_rate_pct": 100.0,
+      "live_recovered": 1,
+      "avg_time_to_verified_seconds": 0.0838,
+      "run_details": [
+        {
+          "fault_id": "F2",
+          "blind_validation": false,
+          "run_index": 1,
+          "expected_category": "permission_denied",
+          "diagnosed_category": "permission_denied",
+          "diagnosis_correct": true,
+          "expected_action": "grant_permission",
+          "proposed_action": "grant_permission",
+          "isolated_verified": true,
+          "live_recovered": true,
+          "time_to_verified_seconds": 0.0838
+        }
+      ]
+    },
+    {
+      "fault_id": "F3",
+      "name": "Payload Schema Drift",
+      "blind_validation": false,
+      "risk": "low",
+      "expected_category": "payload_drift",
+      "expected_action_type": "map_payload_field",
+      "runs": 1,
+      "diagnosis_correct": 1,
+      "diagnosis_accuracy_pct": 100.0,
+      "verified_remediations": 1,
+      "recovery_rate_pct": 100.0,
+      "live_recovered": 1,
+      "avg_time_to_verified_seconds": 0.0793,
+      "run_details": [
+        {
+          "fault_id": "F3",
+          "blind_validation": false,
+          "run_index": 1,
+          "expected_category": "payload_drift",
+          "diagnosed_category": "payload_drift",
+          "diagnosis_correct": true,
+          "expected_action": "map_payload_field",
+          "proposed_action": "map_payload_field",
+          "isolated_verified": true,
+          "live_recovered": true,
+          "time_to_verified_seconds": 0.0793
+        }
+      ]
+    },
+    {
+      "fault_id": "F4",
+      "name": "Spend Cap Exceeded",
+      "blind_validation": false,
+      "risk": "high",
+      "expected_category": "cap_exceeded",
+      "expected_action_type": "raise_spend_cap",
+      "runs": 1,
+      "diagnosis_correct": 1,
+      "diagnosis_accuracy_pct": 100.0,
+      "verified_remediations": 1,
+      "recovery_rate_pct": 100.0,
+      "live_recovered": 1,
+      "avg_time_to_verified_seconds": 0.0807,
+      "run_details": [
+        {
+          "fault_id": "F4",
+          "blind_validation": false,
+          "run_index": 1,
+          "expected_category": "cap_exceeded",
+          "diagnosed_category": "cap_exceeded",
+          "diagnosis_correct": true,
+          "expected_action": "raise_spend_cap",
+          "proposed_action": "raise_spend_cap",
+          "isolated_verified": true,
+          "live_recovered": true,
+          "time_to_verified_seconds": 0.0807
+        }
+      ]
+    },
+    {
+      "fault_id": "F5",
+      "name": "DOM Selector Drift",
+      "blind_validation": true,
+      "risk": "low",
+      "expected_category": "selector_drift",
+      "expected_action_type": "remap_selector",
+      "runs": 1,
+      "diagnosis_correct": 1,
+      "diagnosis_accuracy_pct": 100.0,
+      "verified_remediations": 1,
+      "recovery_rate_pct": 100.0,
+      "live_recovered": 1,
+      "avg_time_to_verified_seconds": 0.0814,
+      "run_details": [
+        {
+          "fault_id": "F5",
+          "blind_validation": true,
+          "run_index": 1,
+          "expected_category": "selector_drift",
+          "diagnosed_category": "selector_drift",
+          "diagnosis_correct": true,
+          "expected_action": "remap_selector",
+          "proposed_action": "remap_selector",
+          "isolated_verified": true,
+          "live_recovered": true,
+          "time_to_verified_seconds": 0.0814
+        }
+      ]
+    },
+    {
+      "fault_id": "F6",
+      "name": "Upstream Timeout",
+      "blind_validation": true,
+      "risk": "low",
+      "expected_category": "upstream_timeout",
+      "expected_action_type": "adjust_timeout_retry",
+      "runs": 1,
+      "diagnosis_correct": 1,
+      "diagnosis_accuracy_pct": 100.0,
+      "verified_remediations": 1,
+      "recovery_rate_pct": 100.0,
+      "live_recovered": 1,
+      "avg_time_to_verified_seconds": 0.1272,
+      "run_details": [
+        {
+          "fault_id": "F6",
+          "blind_validation": true,
+          "run_index": 1,
+          "expected_category": "upstream_timeout",
+          "diagnosed_category": "upstream_timeout",
+          "diagnosis_correct": true,
+          "expected_action": "adjust_timeout_retry",
+          "proposed_action": "adjust_timeout_retry",
+          "isolated_verified": true,
+          "live_recovered": true,
+          "time_to_verified_seconds": 0.1272
+        }
+      ]
+    }
+  ]
+}
